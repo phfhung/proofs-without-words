@@ -409,6 +409,7 @@ function brightWord(mag) {
       <div class="kicker" id="kick"></div>
       <div class="count" id="count"></div>
       <div class="when">${fmtDay(p.start.t)} · ${fmtT(p.start.t)} · lasts ${dur >= 90 ? Math.round(dur / 60) + ' min' : dur + ' s'}</div>
+      <button class="big" id="findBtn" style="margin-top:12px">Point me to it</button>
       <div class="say">Face <b>${DIR_WORDS[sd]}</b>. ${p.startsFromShadow ? 'It pops out of Earth’s shadow' : 'It rises'} ${heightWord(p.start.el).replace('low, near the horizon', 'low near the horizon')}, ${p.max.el - p.start.el < 3 ? `already at its highest (<b>${Math.round(p.max.el)}°</b>)` : `climbs to <b>${Math.round(p.max.el)}°</b> (${heightWord(p.max.el)})`}, then ${endReason(p)} in the <b>${DIR_WORDS[ed]}</b>.</div>
       <div id="domeBox">${domeSvg(p)}</div>
       <div class="steps">
@@ -416,8 +417,7 @@ function brightWord(mag) {
         <span class="lab">Highest</span><span><b>${dirOf(p.max.az)}</b> · ${Math.round(p.max.el)}° up</span><span class="tm">${fmtT(p.max.t, 1)}</span>
         <span class="lab">Gone</span><span><b>${ed}</b> · ${Math.round(p.end.el)}° up</span><span class="tm">${fmtT(p.end.t, 1)}</span>
       </div>
-      <div class="bright"><b>${bw}</b> — ${bd}.</div>
-      <button class="big" id="findBtn">Point me to it</button>`;
+      <div class="bright"><b>${bw}</b> — ${bd}.</div>`;
     $('findBtn').onclick = openFinder;
     // list
     $('listH').classList.remove('hide'); const L = $('list'); L.classList.remove('hide');
