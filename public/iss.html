@@ -48,6 +48,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .foot a,.link{color:var(--acc);text-decoration:underline}
 .msg{text-align:center;color:var(--mute);padding:26px 8px}
 .msg b{display:block;color:var(--text);font-size:18px;margin-bottom:6px}
+#curMap{display:block;width:100%;height:210px;border:0;border-radius:12px;background:#0a101d}
+#addrLine{display:block;width:100%;text-align:left;font-size:13.5px;color:var(--mute);margin:-2px 0 12px;padding:0 2px}
+#addrLine u{color:var(--acc)}
 .hide{display:none!important}
 /* sheets */
 .sheet{position:fixed;inset:0;background:rgba(3,5,10,.82);display:flex;align-items:flex-end;justify-content:center;z-index:20}
@@ -78,6 +81,7 @@ input,textarea{font:inherit;width:100%;background:#0a101d;color:var(--text);bord
     <button class="chip" id="locChip">Set location</button>
   </header>
 
+  <button id="addrLine" class="hide"></button>
   <section id="hero" class="card"><div class="msg"><b>Finding the space station…</b>Loading orbit data</div></section>
   <div class="now" id="nowLine"></div>
 
@@ -105,7 +109,14 @@ input,textarea{font:inherit;width:100%;background:#0a101d;color:var(--text);bord
 
 <div class="sheet hide" id="locSheet"><div>
   <h3>Where are you watching from?</h3>
-  <p>Pass times are different for every town, so the app needs your rough location. It stays on this phone.</p>
+  <div id="curLoc" class="hide">
+    <div id="curAddr" style="font-weight:600;margin:6px 0 2px"></div>
+    <div id="curLL" style="color:var(--mute);font-size:13px;margin-bottom:10px"></div>
+    <iframe id="curMap" title="Map of your location" loading="lazy" referrerpolicy="no-referrer"></iframe>
+    <a id="curLink" class="link" target="_blank" rel="noopener" style="display:block;font-size:14px;margin:8px 0 4px">Open in Google Maps</a>
+    <div class="or">Not right? Change it:</div>
+  </div>
+  <p id="locIntro">Pass times are different for every town, so the app needs your rough location. It is saved only on this phone, and sent to Google Maps and OpenStreetMap to show your map and address.</p>
   <button class="big" id="gpsBtn" style="margin-top:0">Use my current location</button>
   <div class="or">or search for a town</div>
   <form id="cityForm" class="two"><input id="cityIn" placeholder="e.g. Palo Alto" autocomplete="off"><button class="ghost" style="width:auto;padding:0 18px">Search</button></form>
@@ -387,6 +398,8 @@ function brightWord(mag) {
     const hero = $('hero');
     $('locChip').textContent = loc ? '\u{1F4CD} ' + (loc.name || `${loc.lat.toFixed(2)}, ${loc.lon.toFixed(2)}`) : 'Set location';
     renderFoot();
+    const al = $('addrLine'); al.classList.toggle('hide', !loc);
+    if (loc) al.innerHTML = '\u{1F4CD} ' + esc(loc.addr || `${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)}`) + ' \u00b7 <u>map</u>';
     if (!loc) { hero.innerHTML = `<div class="msg"><b>Where are you?</b>Set your location to see when the space station flies over.<button class="big" id="heroLoc">Set location</button></div>`; $('heroLoc').onclick = openLoc; hideList(); return; }
     if (!satrec) { hero.innerHTML = `<div class="msg"><b>${tleError ? 'No orbit data yet' : 'Finding the space station…'}</b>${tleError || 'Loading orbit data'}${tleError ? '<button class="big" id="heroTle">Try again</button>' : ''}</div>`; if (tleError) $('heroTle').onclick = () => { tleError = ''; render(); refreshTle(true); }; hideList(); return; }
     if (!passes.length) { hero.innerHTML = `<div class="msg"><b>No visible passes in the next ${DAYS} days</b>That's normal — the station's orbit drifts, so good passes come in bunches with gaps of a few weeks. Check back soon.</div>`; hideList(); return; }
@@ -451,8 +464,34 @@ function brightWord(mag) {
   setInterval(tick, 1000);
 
   // ---------- location ----------
-  function openLoc() { $('locErr').textContent = ''; $('cityRes').innerHTML = ''; $('locCancel').classList.toggle('hide', !loc); $('locSheet').classList.remove('hide'); }
-  function setLoc(l) { loc = l; store.set('loc', l); $('locSheet').classList.add('hide'); passes = []; sel = 0; recompute(); }
+  function openLoc() {
+    $('locErr').textContent = ''; $('cityRes').innerHTML = ''; $('locCancel').classList.toggle('hide', !loc);
+    $('curLoc').classList.toggle('hide', !loc); $('locIntro').classList.toggle('hide', !!loc);
+    if (loc) {
+      const ll = loc.lat.toFixed(5) + ',' + loc.lon.toFixed(5);
+      $('curAddr').textContent = loc.addr || 'Your location';
+      $('curLL').textContent = `${Math.abs(loc.lat).toFixed(4)}\u00b0${loc.lat >= 0 ? 'N' : 'S'}, ${Math.abs(loc.lon).toFixed(4)}\u00b0${loc.lon >= 0 ? 'E' : 'W'}`;
+      const src = 'https://www.google.com/maps?q=' + ll + '&z=16&output=embed';
+      if ($('curMap').dataset.src !== src) { $('curMap').dataset.src = src; $('curMap').src = src; }
+      $('curLink').href = 'https://www.google.com/maps/search/?api=1&query=' + ll;
+    }
+    $('locSheet').classList.remove('hide');
+  }
+  // Turn coordinates into a street address (OpenStreetMap's free lookup; no key needed)
+  async function lookupAddress(l) {
+    try {
+      const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${l.lat}&lon=${l.lon}`)).json();
+      const a = j.address || {}, town = a.city || a.town || a.village || a.hamlet || a.suburb || a.county || '';
+      const street = [a.house_number, a.road].filter(Boolean).join(' ');
+      const addr = [street || j.name, town, a.state].filter(Boolean).join(', ') || j.display_name;
+      if (!addr || loc !== l) return;
+      l.addr = addr; if (!l.name || l.name === 'My location') l.name = town || l.name;
+      store.set('loc', l); render();
+      if (!$('locSheet').classList.contains('hide')) $('curAddr').textContent = addr;
+    } catch (e) { }
+  }
+  function setLoc(l) { loc = l; store.set('loc', l); $('locSheet').classList.add('hide'); passes = []; sel = 0; recompute(); if (!l.addr) lookupAddress(l); }
+  $('addrLine').onclick = openLoc;
   $('locChip').onclick = openLoc;
   $('locCancel').onclick = () => $('locSheet').classList.add('hide');
   $('gpsBtn').onclick = () => {
@@ -605,6 +644,7 @@ function brightWord(mag) {
   if (tle) useTle(tle);
   recompute();
   if (!loc) openLoc();
+  else if (!loc.addr) lookupAddress(loc);
   refreshTle(false);
   // test hook
   window.__iss = { useTle, setLoc, recompute, get passes() { return passes; } };
