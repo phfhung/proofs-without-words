@@ -32,6 +32,7 @@ Live site: https://proofs-without-words.phfhung.workers.dev/
 | `coins.html` | Flip until HTH: expected flips until a coin pattern shows up, by simulation, stepping stones (states), the doubling game, and the overlap rule |
 | `necklaces.html` | Fermat's little theorem by sorting bead strings into necklaces; which numbers pass the test; the test as hops round a clock |
 | `squares.html` | Factoring by a difference of two squares: cut and slide, then grow the square until the corner piece is a perfect square |
+| `iss.html` | Spot the space station: visible ISS passes for your location, a sky map of each pass, and a compass/tilt pointer. Needs https for location and motion sensors; orbit data is fetched from CelesTrak |
 | `nim.html` | Nim (take 1, 2 or 3): play the computer, see why rows of four win, and the game in 14 lines of Python |
 | `prime-sprint.html` | Prime-tapping speed game |
 
