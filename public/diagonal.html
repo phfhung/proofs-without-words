@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Diagonal and the GCF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: figure on the left, numbered steps on the right; one proof on screen at a time.
+     Colour code used in every proof: amber = a, teal = b, violet = c. */
+  --paper:#eef1f5; --card:#ffffff; --ink:#16202b; --muted:#566370; --line:#cdd5de;
+  --tri:#c5d0dd; --sq:#e9e2c8;
+  --a:#e58a22; --b:#18a08f; --c:#6157e0;
+  --a-soft:#fbe0c2; --b-soft:#c4ebe5; --c-soft:#dcd9fa;
+  --accent:#1c4f8f; --on-accent:#ffffff;
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible","Verdana",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#10151b; --card:#19212b; --ink:#e9eef3; --muted:#9ba8b5; --line:#34414f;
+    --tri:#3d4d60; --sq:#5a5335;
+    --a:#f0a14c; --b:#3fc6b6; --c:#948dff;
+    --a-soft:#573a19; --b-soft:#1b4a44; --c-soft:#322f60;
+    --accent:#86b6f0; --on-accent:#0d1620;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#10151b; --card:#19212b; --ink:#e9eef3; --muted:#9ba8b5; --line:#34414f;
+  --tri:#3d4d60; --sq:#5a5335;
+  --a:#f0a14c; --b:#3fc6b6; --c:#948dff;
+  --a-soft:#573a19; --b-soft:#1b4a44; --c-soft:#322f60;
+  --accent:#86b6f0; --on-accent:#0d1620;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(1.7rem,4.5vw,2.6rem);line-height:1.05;margin:0;text-wrap:balance}
+.lede{margin:6px 0 0;color:var(--muted);max-width:62ch}
+.back{display:inline-block;margin-bottom:10px;color:var(--accent);font-weight:700;text-decoration:none}
+.back:hover{text-decoration:underline}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.tabs button{flex:0 0 auto;font:inherit;font-weight:700;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.tabs button .n{font-family:var(--display);color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.tabs button[aria-selected="true"] .n{color:inherit}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+@media (min-width:860px){.stage{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.figure,.notes{background:var(--card);border:1.5px solid var(--line);border-radius:14px}
+.figure{padding:14px;display:flex;flex-direction:column;gap:12px}
+#fig{display:block;width:100%;max-height:min(62vh,600px);touch-action:pan-y}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row input[type=range]{flex:1 1 160px;min-width:0;accent-color:var(--accent);height:28px}
+.btn{font:inherit;font-weight:700;border-radius:10px;padding:9px 16px;cursor:pointer;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+ol.steps li{cursor:pointer}
+ol.steps li:hover{border-color:var(--line)}
+ol.steps li:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);min-width:88px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.shape{border-top:1.5px solid var(--line);padding-top:12px}
+.shape label{font-weight:700}
+.nums{font-variant-numeric:tabular-nums;color:var(--muted);flex:1 1 100%}
+.nums b{color:var(--ink)}
+.ka{color:var(--a)} .kb{color:var(--b)} .kc{color:var(--c)}
+.notes{padding:18px 18px 20px;display:flex;flex-direction:column;gap:12px}
+.credit{margin:0;color:var(--muted);font-size:.92rem}
+h2{font-family:var(--display);font-weight:800;font-size:1.55rem;line-height:1.1;margin:0;text-wrap:balance}
+ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:10px 12px;border-radius:10px;border:1.5px solid transparent;color:var(--muted)}
+ol.steps li::before{content:counter(s);font-family:var(--display);font-weight:800;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line)}
+ol.steps li.on{color:var(--ink);border-color:var(--accent);background:var(--paper)}
+ol.steps li.on::before{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.algebra{margin:0;padding:12px 14px;border-radius:10px;background:var(--paper);font-weight:700;font-variant-numeric:tabular-nums;overflow-x:auto}
+.algebra span{display:block;white-space:nowrap}
+.hint{margin:0;color:var(--muted);font-size:.9rem}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font-family:var(--body);fill:var(--ink)}
+.rule{margin:0;padding:10px 14px;border-radius:10px;background:var(--paper);font-weight:700;text-align:center;min-height:3.6em;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.rule .big{font-family:var(--display);font-size:clamp(1rem,5vw,1.3rem);white-space:nowrap}
+.rule .sm{color:var(--muted);font-size:.9rem;font-weight:400}
+.rule .va{color:var(--a)}.rule .vc{color:var(--c)}.rule .vp{color:#d6457a}
+.size{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-weight:700;font-variant-numeric:tabular-nums}
+.size .g{display:inline-flex;align-items:center;gap:6px}
+.size button{font:inherit;font-weight:800;width:36px;height:36px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;padding:0}
+.size button:disabled{opacity:.35;cursor:default}
+.size b{min-width:1.5em;text-align:center;font-family:var(--display);font-size:1.15rem}
+.nums{display:flex;flex-wrap:wrap;gap:6px}
+.nums button{font:inherit;font-weight:700;min-width:36px;height:36px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;padding:0 6px;font-variant-numeric:tabular-nums}
+.nums button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.fm{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.2em .4em;margin:0;padding:12px 14px;border-radius:10px;background:var(--paper);font-family:var(--display);font-weight:800;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.fm .op{font-weight:400}
+.fm .g{display:inline-flex;align-items:center;gap:.4em;white-space:nowrap}
+.notes a{color:var(--accent);font-weight:700}
+.steps li b{color:var(--ink)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="index.html">&larr; All activities</a>
+    <h1>The diagonal and the GCF</h1>
+    <p class="lede">Draw the diagonal of a grid. How many squares does it pass through?</p>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Choose a picture"></nav>
+
+  <main class="stage">
+    <section class="figure dg" aria-label="Picture">
+      <svg id="fig" viewBox="0 0 440 300" role="img" aria-label="A grid with its diagonal"></svg>
+      <div class="row">
+        <button class="btn" id="prev" type="button" aria-label="Back">&larr; Back</button>
+        <button class="btn primary" id="next" type="button" aria-label="Next">Next &rarr;</button>
+      </div>
+      <div class="rule" id="rule" aria-live="polite"></div>
+      <div class="size">
+        <span class="g"><span>Across</span><button id="am" type="button" aria-label="Narrower">&minus;</button><b id="av">6</b><button id="ap" type="button" aria-label="Wider">+</button></span>
+        <span class="g"><span>Up</span><button id="bm" type="button" aria-label="Shorter">&minus;</button><b id="bv">4</b><button id="bp" type="button" aria-label="Taller">+</button></span>
+      </div>
+    </section>
+
+    <section class="notes" id="notes"></section>
+  </main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const TABS=['Walk the diagonal','Count the lines','Why the GCF'],PINK='#d6457a';
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tab=0,st=0,a=6,b=4,pen=0,raf=0;
+const gcf=(x,y)=>y?gcf(y,x%y):x,lerp=(p,q,t)=>p+(q-p)*t;
+// where the diagonal meets a grid line, measured along it in steps of 1/(a*b); 0 and a*b are the two ends
+function cuts(){const s=new Set([0,a*b]);for(let i=1;i<a;i++)s.add(i*b);for(let j=1;j<b;j++)s.add(j*a);return [...s].sort((x,y)=>x-y)}
+// the squares the diagonal passes through, in order, each with how it was entered: 'S' start, 'V' across a vertical line, 'H' across a horizontal line, 'B' both at once
+function cells(){const c=cuts(),o=[];for(let k=0;k<c.length-1;k++){const m=(c[k]+c[k+1])/2/(a*b),v=k>0&&c[k]%b===0,h=k>0&&c[k]%a===0;o.push({x:Math.floor(a*m),y:Math.floor(b*m),how:k===0?'S':v&&h?'B':v?'V':'H'})}return o}
+const geo=()=>{const s=Math.min(46,404/a,300/b),X0=(440-a*s)/2,Y0=18;return{s,X0,Y0,H:Y0+b*s+16,P:(x,y)=>[X0+x*s,Y0+(b-y)*s]}};
+function frame(G,o){const[x0,y0]=G.P(0,b);let g='';
+  for(let i=1;i<a;i++)g+=`<line x1="${G.X0+i*G.s}" y1="${y0}" x2="${G.X0+i*G.s}" y2="${y0+b*G.s}" stroke="var(--line)" stroke-width="1.2"/>`;
+  for(let j=1;j<b;j++)g+=`<line x1="${x0}" y1="${G.Y0+j*G.s}" x2="${x0+a*G.s}" y2="${G.Y0+j*G.s}" stroke="var(--line)" stroke-width="1.2"/>`;
+  return o+g+`<rect x="${x0}" y="${y0}" width="${a*G.s}" height="${b*G.s}" fill="none" stroke="var(--ink)" stroke-width="2"/>`}
+const sq=(G,c,fill,extra)=>{const[x,y]=G.P(c.x,c.y+1);return `<rect x="${x}" y="${y}" width="${G.s}" height="${G.s}" fill="${fill}" ${extra||''}/>`};
+const diag=(G,w,col)=>{const[x0,y0]=G.P(0,0),[x1,y1]=G.P(a,b);return `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`};
+const dot=(G,x,y,r,fill)=>{const[px,py]=G.P(x,y);return `<circle cx="${px}" cy="${py}" r="${r}" fill="${fill}" stroke="var(--ink)" stroke-width="1.5"/>`};
+
+// ---------- tab 1: walk along and count ----------
+function paintWalk(){
+  const G=geo(),C=cells(),c=cuts(),at=pen*a*b;let o='';
+  $('fig').setAttribute('viewBox',`0 0 440 ${G.H}`);
+  C.forEach((q,k)=>{if(c[k]<at-1e-9){o+=sq(G,q,'var(--b-soft)');const[x,y]=G.P(q.x+.5,q.y+.5);o+=`<text x="${x}" y="${y+G.s*.13}" text-anchor="middle" font-size="${G.s*.36}" font-weight="800">${k+1}</text>`}});
+  o=frame(G,o)+diag(G,1.5,'var(--muted)');
+  const[x0,y0]=G.P(0,0),[x1,y1]=G.P(a*pen,b*pen);
+  o+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/><circle cx="${x1}" cy="${y1}" r="6.5" fill="var(--a)" stroke="var(--ink)" stroke-width="1.8"/>`;
+  $('fig').innerHTML=o;
+}
+// ---------- tab 2: one new square for every line crossed ----------
+function paintLines(){
+  const G=geo(),C=cells(),g=gcf(a,b);let o='';
+  $('fig').setAttribute('viewBox',`0 0 440 ${G.H}`);
+  C.forEach(q=>{const on=q.how==='S'||(st>=1&&(q.how==='V'||q.how==='B'))||(st>=2&&q.how==='H');
+    if(!on){o+=sq(G,q,'var(--paper)');return}
+    o+=sq(G,q,q.how==='S'?'var(--b-soft)':q.how==='H'?'var(--c-soft)':'var(--a-soft)');
+    if(q.how==='B'&&st>=2){const[x,y]=G.P(q.x,q.y+1);o+=`<path d="M${x} ${y}h${G.s}v${G.s}z" fill="var(--c-soft)"/>`}});
+  o=frame(G,o);
+  const[x0,y0]=G.P(0,b);
+  if(st>=1)for(let i=1;i<a;i++)o+=`<line x1="${G.X0+i*G.s}" y1="${y0}" x2="${G.X0+i*G.s}" y2="${y0+b*G.s}" stroke="var(--a)" stroke-width="2.6"/>`;
+  if(st>=2)for(let j=1;j<b;j++)o+=`<line x1="${x0}" y1="${G.Y0+j*G.s}" x2="${x0+a*G.s}" y2="${G.Y0+j*G.s}" stroke="var(--c)" stroke-width="2.6"/>`;
+  o+=diag(G,3,'var(--ink)');
+  const r=Math.min(6,G.s*.16);
+  if(st>=1)for(let i=1;i<a;i++)o+=dot(G,i,i*b/a,r,'var(--a)');
+  if(st>=2)for(let j=1;j<b;j++)if((j*a)%b)o+=dot(G,j*a/b,j,r,'var(--c)');
+  if(st>=2)for(let k=1;k<g;k++){const[px,py]=G.P(k*a/g,k*b/g);o+=`<path d="M${px} ${py-r}a${r} ${r} 0 0 1 0 ${2*r}z" fill="var(--c)" stroke="var(--ink)" stroke-width="1.2"/>`;
+    if(st>=3)o+=`<circle cx="${px}" cy="${py}" r="${r+5}" fill="none" stroke="${PINK}" stroke-width="3"/>`}
+  $('fig').innerHTML=o;
+  const A=`<span class="va">${a-1}</span>`,B=`<span class="vc">${b-1}</span>`,Cn=`<span class="vp">${g-1}</span>`;
+  $('rule').innerHTML=st===0?`<span class="sm">it starts inside one square</span><span class="big">1</span>`
+   :st===1?`<span class="sm">every line crossed is one new square: ${a-1} vertical line${a===2?'':'s'}</span><span class="big">1 + ${A}</span>`
+   :st===2?`<span class="sm">and ${b-1} horizontal line${b===2?'':'s'}</span><span class="big">1 + ${A} + ${B}</span>`
+   :st===3?`<span class="sm">${g>1?'at a corner: two lines, but only one new square':'no grid corner on the way'}</span><span class="big">1 + ${A} + ${B} &minus; ${Cn}</span>`
+   :`<span class="sm">across + up &minus; GCF</span><span class="big">${a} + ${b} &minus; ${g} = ${a+b-g}</span>`;
+}
+// ---------- tab 3: the diagonal is the same small step, repeated GCF times ----------
+function paintWhy(){
+  const G=geo(),C=cells(),g=gcf(a,b),p=a/g,q=b/g;let o='';
+  $('fig').setAttribute('viewBox',`0 0 440 ${G.H}`);
+  if(st>=3)C.forEach(c=>o+=sq(G,c,'var(--b-soft)'));
+  if(st===2)for(let k=0;k<g;k++){const[x,y]=G.P(k*p,(k+1)*q);o+=`<rect x="${x}" y="${y}" width="${p*G.s}" height="${q*G.s}" fill="${k%2?'var(--c-soft)':'var(--a-soft)'}"/>`}
+  o=frame(G,o);
+  if(st>=2)for(let k=0;k<g;k++){const[x,y]=G.P(k*p,(k+1)*q);o+=`<rect x="${x}" y="${y}" width="${p*G.s}" height="${q*G.s}" fill="none" stroke="var(--ink)" stroke-width="3"/>`}
+  o+=diag(G,3,'var(--ink)');
+  if(st>=1){const[x0,y0]=G.P(0,0),[x1]=G.P(p,0),[,y1]=G.P(p,q),fs=Math.min(15,G.s*.42);
+    o+=`<path d="M${x0} ${y0}H${x1}" stroke="var(--a)" stroke-width="4.5" stroke-linecap="round"/><path d="M${x1} ${y0}V${y1}" stroke="var(--c)" stroke-width="4.5" stroke-linecap="round"/>`;
+    if(st===1)o+=`<text x="${(x0+x1)/2}" y="${y0-7}" text-anchor="middle" font-size="${fs}" font-weight="800" paint-order="stroke" stroke="var(--card)" stroke-width="4">${p}</text><text x="${x1+8}" y="${(y0+y1)/2+fs*.36}" font-size="${fs}" font-weight="800" paint-order="stroke" stroke="var(--card)" stroke-width="4">${q}</text>`}
+  for(let k=0;k<=g;k++)o+=dot(G,k*p,k*q,Math.min(7,G.s*.2),PINK);
+  $('fig').innerHTML=o;
+  $('rule').innerHTML=st===0?`<span class="sm">grid corners on the diagonal, ends included</span><span class="big">${g+1}</span>`
+   :st===1?`<span class="sm">smallest step between corners${g>1?`: ${b}/${a} = ${q}/${p}`:''}</span><span class="big">across ${p}, up ${q}</span>`
+   :st===2?`<span class="sm">that step fits GCF(${a}, ${b}) times</span><span class="big">${g} block${g>1?'s':''} of ${p} by ${q}</span>`
+   :`<span class="sm">each block has no corner inside: ${p} + ${q} &minus; 1 squares</span><span class="big">${g>1?g+' &times; ':''}(${p} + ${q} &minus; 1) = ${a+b-g}</span>`;
+}
+
+const OP=x=>`<span class="op">${x}</span>`;
+function notes(){
+  const el=$('notes'),K=a+b-gcf(a,b),steps=x=>`<ol class="steps" id="steps">${x.map(t=>`<li role="button" tabindex="0"><span><b>${t}</b></span></li>`).join('')}</ol>`;
+  const fm=`<p class="fm"><span class="g"><span>squares</span>${OP('=')}<span>across</span>${OP('+')}<span>up</span>${OP('&minus;')}<span>GCF</span></span></p>`;
+  el.innerHTML=tab===0?`<h2>Walk the diagonal</h2><div class="nums" id="nums">${[...Array(K+1)].map((_,i)=>`<button type="button" data-i="${i}" aria-label="${i} squares">${i}</button>`).join('')}</div>
+<p class="hint">Change the grid, guess the count, then walk it.</p>`
+   :tab===1?`<h2>Count the lines</h2>${steps(['Start in one square','Vertical lines','Horizontal lines','Corners count once','Add it up'])}${fm}
+<p class="hint">Counted twice, so taken away once: the same idea as <a href="pie.html">inclusion and exclusion</a>.</p>`
+   :`<h2>Why the GCF</h2>${steps(['Corners on the diagonal','The smallest step','How many steps','Squares in each block'])}
+<p class="fm"><span class="g"><span>corners</span>${OP('=')}<span>GCF</span>${OP('+')}<span>1</span></span></p>${fm}
+<p class="hint">Find the GCF by cutting squares: <a href="euclid.html">Euclid&rsquo;s algorithm</a>.</p>`;
+  mark();
+}
+function mark(){const t=$('steps');if(t)[...t.children].forEach((li,i)=>{li.classList.toggle('on',i===st);li.setAttribute('aria-current',i===st?'step':'false')});
+  const n=$('nums');if(n)[...n.children].forEach((x,i)=>x.classList.toggle('on',i===st))}
+const last=()=>tab===0?a+b-gcf(a,b):tab===1?4:3;
+function walkRule(){const K=last();$('rule').innerHTML=st===K?`<span class="sm">the diagonal of a ${a} by ${b} grid passes through</span><span class="big">${K} square${K>1?'s':''}</span>`:`<span class="sm">a ${a} by ${b} grid</span><span class="big">${st} square${st===1?'':'s'}</span>`}
+function draw(){if(tab===0){paintWalk();walkRule()}else if(tab===1)paintLines();else paintWhy();
+  $('prev').disabled=st===0;$('next').disabled=st===last();
+  $('av').textContent=a;$('bv').textContent=b;$('am').disabled=a<=1;$('ap').disabled=a>=12;$('bm').disabled=b<=1;$('bp').disabled=b>=9;mark()}
+function jump(i){i=Math.max(0,Math.min(last(),i));if(i===st)return;const was=st;st=i;
+  if(tab!==0){draw();return}
+  const c=cuts(),from=pen,to=c[st]/(a*b);cancelAnimationFrame(raf);draw();
+  if(still){pen=to;paintWalk();return}
+  const t0=performance.now(),dur=Math.min(900,260+140*Math.abs(st-was));
+  const f=t=>{const u=Math.min(1,(t-t0)/dur),e=u*u*(3-2*u);pen=lerp(from,to,e);paintWalk();if(u<1)raf=requestAnimationFrame(f)};pen=from;paintWalk();raf=requestAnimationFrame(f)}
+function select(i){cancelAnimationFrame(raf);tab=i;st=0;pen=0;[...$('tabs').children].forEach((x,j)=>x.setAttribute('aria-selected',j===i));notes();draw()}
+function resize(da,db){a=Math.max(1,Math.min(12,a+da));b=Math.max(1,Math.min(9,b+db));cancelAnimationFrame(raf);st=Math.min(st,tab===0?0:last());pen=0;notes();draw()}
+$('tabs').innerHTML=TABS.map((t,i)=>`<button role="tab" type="button" aria-selected="${i===0}"><span class="n">${i+1}</span>${t}</button>`).join('');
+$('tabs').addEventListener('click',e=>{const x=e.target.closest('button');if(x)select([...$('tabs').children].indexOf(x))});
+$('prev').addEventListener('click',()=>jump(st-1));$('next').addEventListener('click',()=>jump(st+1));
+$('am').addEventListener('click',()=>resize(-1,0));$('ap').addEventListener('click',()=>resize(1,0));$('bm').addEventListener('click',()=>resize(0,-1));$('bp').addEventListener('click',()=>resize(0,1));
+$('notes').addEventListener('click',e=>{const n=e.target.closest('#nums button');if(n){jump(+n.dataset.i);return}
+  const li=e.target.closest('#steps li');if(li)jump([...li.parentNode.children].indexOf(li))});
+document.addEventListener('keydown',e=>{
+  const li=e.target.closest&&e.target.closest('#steps li');
+  if(li&&(e.key===' '||e.key==='Enter')){e.preventDefault();li.click();return}
+  const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();jump(st+d)});
+select(0);
+</script>
+</body>
+</html>

@@ -18,6 +18,7 @@ Live site: https://proofs-without-words.phfhung.workers.dev/
 | `heron.html` | Heron's formula in pictures |
 | `euclid.html` | Euclid's algorithm for the GCF |
 | `bezout.html` | Bézout's identity: frog jumps and a clock |
+| `diagonal.html` | The diagonal and the GCF: a grid's diagonal passes through across + up − GCF squares, by walking it, by counting lines crossed, and by GCF blocks |
 | `vieta.html` | Vieta's formula, step by step |
 | `parabola.html` | Folding a parabola from paper |
 | `jugs.html` | The Die Hard jug puzzle |
