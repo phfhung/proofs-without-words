@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Closing In on Pi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: figure on the left, numbered steps on the right; one proof on screen at a time.
+     Colour code used in every proof: amber = a, teal = b, violet = c. */
+  --paper:#eef1f5; --card:#ffffff; --ink:#16202b; --muted:#566370; --line:#cdd5de;
+  --tri:#c5d0dd; --sq:#e9e2c8;
+  --a:#e58a22; --b:#18a08f; --c:#6157e0;
+  --a-soft:#fbe0c2; --b-soft:#c4ebe5; --c-soft:#dcd9fa;
+  --accent:#1c4f8f; --on-accent:#ffffff;
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible","Verdana",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#10151b; --card:#19212b; --ink:#e9eef3; --muted:#9ba8b5; --line:#34414f;
+    --tri:#3d4d60; --sq:#5a5335;
+    --a:#f0a14c; --b:#3fc6b6; --c:#948dff;
+    --a-soft:#573a19; --b-soft:#1b4a44; --c-soft:#322f60;
+    --accent:#86b6f0; --on-accent:#0d1620;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#10151b; --card:#19212b; --ink:#e9eef3; --muted:#9ba8b5; --line:#34414f;
+  --tri:#3d4d60; --sq:#5a5335;
+  --a:#f0a14c; --b:#3fc6b6; --c:#948dff;
+  --a-soft:#573a19; --b-soft:#1b4a44; --c-soft:#322f60;
+  --accent:#86b6f0; --on-accent:#0d1620;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(1.7rem,4.5vw,2.6rem);line-height:1.05;margin:0;text-wrap:balance}
+.lede{margin:6px 0 0;color:var(--muted);max-width:62ch}
+.back{display:inline-block;margin-bottom:10px;color:var(--accent);font-weight:700;text-decoration:none}
+.back:hover{text-decoration:underline}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.tabs button{flex:0 0 auto;font:inherit;font-weight:700;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.tabs button .n{font-family:var(--display);color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.tabs button[aria-selected="true"] .n{color:inherit}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+@media (min-width:860px){.stage{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.figure,.notes{background:var(--card);border:1.5px solid var(--line);border-radius:14px}
+.figure{padding:14px;display:flex;flex-direction:column;gap:12px}
+#fig{display:block;width:100%;max-height:min(62vh,600px);touch-action:pan-y}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row input[type=range]{flex:1 1 160px;min-width:0;accent-color:var(--accent);height:28px}
+.btn{font:inherit;font-weight:700;border-radius:10px;padding:9px 16px;cursor:pointer;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+ol.steps li{cursor:pointer}
+ol.steps li:hover{border-color:var(--line)}
+ol.steps li:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);min-width:88px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.shape{border-top:1.5px solid var(--line);padding-top:12px}
+.shape label{font-weight:700}
+.nums{font-variant-numeric:tabular-nums;color:var(--muted);flex:1 1 100%}
+.nums b{color:var(--ink)}
+.ka{color:var(--a)} .kb{color:var(--b)} .kc{color:var(--c)}
+.notes{padding:18px 18px 20px;display:flex;flex-direction:column;gap:12px}
+.credit{margin:0;color:var(--muted);font-size:.92rem}
+h2{font-family:var(--display);font-weight:800;font-size:1.55rem;line-height:1.1;margin:0;text-wrap:balance}
+ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:10px 12px;border-radius:10px;border:1.5px solid transparent;color:var(--muted)}
+ol.steps li::before{content:counter(s);font-family:var(--display);font-weight:800;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line)}
+ol.steps li.on{color:var(--ink);border-color:var(--accent);background:var(--paper)}
+ol.steps li.on::before{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.algebra{margin:0;padding:12px 14px;border-radius:10px;background:var(--paper);font-weight:700;font-variant-numeric:tabular-nums;overflow-x:auto}
+.algebra span{display:block;white-space:nowrap}
+.hint{margin:0;color:var(--muted);font-size:.9rem}
+.cf svg{display:block;width:100%;height:auto}
+.cf text{font-family:var(--body);fill:var(--ink)}
+.rule{margin:0;padding:10px 14px;border-radius:10px;background:var(--paper);font-weight:700;text-align:center;min-height:3.6em;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.rule .big{font-family:var(--display);font-size:clamp(1rem,5vw,1.3rem);white-space:nowrap}
+.rule .sm{color:var(--muted);font-size:.9rem;font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:700}
+.chips button{font:inherit;font-weight:800;min-width:44px;padding:6px 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chips button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.fm{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.2em .4em;margin:0;padding:12px 14px;border-radius:10px;background:var(--paper);font-family:var(--display);font-weight:800;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.fm .op{font-weight:400}
+.notes a{color:var(--accent);font-weight:700}
+.steps li b{color:var(--ink)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="index.html">&larr; All activities</a>
+    <h1>Closing in on &pi;</h1>
+    <p class="lede">&pi; is a stack of fractions that never ends. Stop it early and you get a fraction close to &pi;.</p>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Choose a picture"></nav>
+
+  <main class="stage">
+    <section class="figure cf" aria-label="Picture">
+      <svg id="fig" viewBox="0 0 440 250" role="img" aria-label="Picture"></svg>
+      <div class="row">
+        <button class="btn" id="prev" type="button" aria-label="Back">&larr; Back</button>
+        <button class="btn primary" id="next" type="button" aria-label="Next">Next &rarr;</button>
+      </div>
+      <div class="rule" id="rule" aria-live="polite"></div>
+      <div class="chips"><span>Number</span><span id="nums" class="chips"></span></div>
+    </section>
+
+    <section class="notes" id="notes"></section>
+  </main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const TABS=['Stop early','Cut squares','Every denominator'],PINK='#d6457a',STOP=0,CUT=1;
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// a = the continued fraction: how many whole squares fit at each cut
+const NUMS=[{k:'π',x:Math.PI,a:[3,7,15,1,292,1,1,1,2],n1:4,n2:3,Q:120},
+            {k:'√2',x:Math.SQRT2,a:[1,2,2,2,2,2,2,2,2],n1:5,n2:5,Q:100},
+            {k:'φ',x:(1+Math.sqrt(5))/2,a:[1,1,1,1,1,1,1,1,1,1],n1:6,n2:5,Q:100}];
+let N=NUMS[0],tab=0,st=0,raf=0,zu=1,zv=1,Hc=0;
+const lerp=(p,q,t)=>p+(q-p)*t,ease=u=>u*u*(3-2*u),VE='vector-effect="non-scaling-stroke"';
+// the fractions you get by stopping after 1, 2, 3 ... numbers of the list
+const conv=()=>{const P=[1,N.a[0]],Q=[0,1];for(let i=1;i<N.a.length;i++){P.push(N.a[i]*P[i]+P[i-1]);Q.push(N.a[i]*Q[i]+Q[i-1])}return P.slice(1).map((p,i)=>[p,Q[i+1]])};
+// the k-th rectangle: long side L, short side S, a squares fit, a strip r wide is left
+const rect=k=>{let L=N.x,S=1;for(let i=1;i<k;i++){const r=L-N.a[i-1]*S;L=S;S=r}const a=N.a[k-1];return{L,S,a,r:L-a*S}};
+const small=v=>v.toFixed(Math.max(2,1-Math.floor(Math.log10(v))));
+function tween(step,dur,done){cancelAnimationFrame(raf);if(still){step(1);done&&done();return}const t0=performance.now();
+  const f=t=>{const u=Math.min(1,(t-t0)/dur);step(u);if(u<1)raf=requestAnimationFrame(f);else done&&done()};raf=requestAnimationFrame(f)}
+
+// ---------- tab 1: cut whole squares off the rectangle ----------
+function pic(k,cut,op){
+  const R=rect(k),sc=Math.min(400/R.L,180/R.S),x0=220-R.L*sc/2,y0=118-R.S*sc/2,s=R.S*sc;let o='';
+  if(cut){for(let i=0;i<R.a;i++){o+=`<rect x="${x0+i*s}" y="${y0}" width="${s}" height="${s}" fill="var(--b-soft)" stroke="var(--ink)" stroke-width="1.5" opacity="${op}" ${VE}/>`;
+      if(s>=24)o+=`<text x="${x0+i*s+s/2}" y="${y0+s/2+Math.min(18,s*.3)*.36}" text-anchor="middle" font-size="${Math.min(18,s*.3)}" font-weight="800" opacity="${op}">${i+1}</text>`}
+    o+=`<rect x="${x0+R.a*s}" y="${y0}" width="${Math.max(1.2,R.r*sc)}" height="${s}" fill="var(--a)" opacity="${op}"/>`}
+  o+=`<rect x="${x0}" y="${y0}" width="${R.L*sc}" height="${s}" fill="none" stroke="var(--ink)" stroke-width="2.2" ${VE}/>`;
+  return{o,sc,sx:x0+(R.a*R.S+R.r/2)*sc,x0,y0,w:R.L*sc,h:s};
+}
+function paintCut(){
+  let o='';$('fig').setAttribute('viewBox','0 0 440 250');
+  if(st===0){const P=pic(1,false,1);o=P.o+`<text x="220" y="${P.y0+P.h+24}" text-anchor="middle" font-size="18" font-weight="800">${N.k}</text><text x="${P.x0-10}" y="${P.y0+P.h/2+6}" text-anchor="end" font-size="18" font-weight="800">1</text>`}
+  else if(zu<1&&st>=2){const A=pic(st-1,true,1),B=pic(st,false,1),e=ease(zu);
+    o=`<g transform="translate(220 118) rotate(${90*e}) scale(${Math.pow(B.sc/A.sc,e)}) translate(${-lerp(220,A.sx,e)} ${-lerp(118,118,e)})">${A.o}</g>`}
+  else o=pic(st,true,ease(zv)).o;
+  $('fig').innerHTML=o;
+}
+function ruleCut(){const R=st?rect(st):0,list=N.a.slice(0,st).join(', '),nextBig=st&&N.a[st]>=20;
+  $('rule').innerHTML=st===0?`<span class="sm">a rectangle ${N.k} wide and 1 tall</span><span class="big">${N.k} = ${N.x.toFixed(6)}…</span>`
+    :`<span class="sm">${st>1?'turn the strip: ':''}${R.a} whole square${R.a>1?'s fit':' fits'}${nextBig?', and almost nothing is left':', and a strip is left'}</span><span class="big">${list}</span>`}
+
+// ---------- tab 2: stop the stack early, see where the fraction lands ----------
+function paintStop(){
+  const C=conv(),n=st+1,[p,q]=C[st],c=p/q,X0=24,Y0=46,dx=34,dy=30,XR=X0+n*dx+26;let o='';
+  $('fig').setAttribute('viewBox','0 0 440 448');const zs=Math.min(1.4,420/(XR+130));o+=`<g transform="scale(${zs})">`;
+  // the stack: ink down to where we stop, faint below
+  for(let i=0;i<=n&&i<N.a.length;i++){const x=X0+i*dx,y=Y0+i*dy,on=i<n,op=on?1:.22;
+    o+=`<text x="${x}" y="${y}" font-size="18" font-weight="800" opacity="${op}">${N.a[i]}</text>`;
+    const more=i<n;if(more){const xb=x+Math.max(dx-5,String(N.a[i]).length*10+17),o2=i<n-1?1:.22;
+      o+=`<g opacity="${o2}"><text x="${x+String(N.a[i]).length*10+4}" y="${y}" font-size="16">+</text><line x1="${xb}" y1="${y-6}" x2="${XR}" y2="${y-6}" stroke="var(--ink)" stroke-width="1.8"/><text x="${(xb+XR)/2}" y="${y-11}" text-anchor="middle" font-size="15" font-weight="700">1</text></g>`}
+    else o+=`<text x="${x+String(N.a[i]).length*10+4}" y="${y}" font-size="16" opacity=".22">+ …</text>`}
+  // what it comes to
+  const fx=XR+74;o+=`<text x="${XR+12}" y="${Y0+12}" font-size="24" font-weight="800">=</text>`;
+  if(q===1)o+=`<text x="${fx}" y="${Y0+14}" text-anchor="middle" font-size="30" font-weight="800">${p}</text>`;
+  else o+=`<text x="${fx}" y="${Y0-2}" text-anchor="middle" font-size="26" font-weight="800">${p}</text><line x1="${fx-44}" y1="${Y0+6}" x2="${fx+44}" y2="${Y0+6}" stroke="var(--ink)" stroke-width="2.2"/><text x="${fx}" y="${Y0+32}" text-anchor="middle" font-size="26" font-weight="800">${q}</text>`;
+  o+='</g>';
+  // digits: how many agree
+  const d1=c.toFixed(9),d2=N.x.toFixed(9);let m=0;while(m<d1.length&&d1[m]===d2[m])m++;
+  const row=(y,lab,d)=>`<text x="118" y="${y}" text-anchor="end" font-size="15" style="fill:var(--muted)">${lab}</text><text x="128" y="${y}" font-size="19" font-weight="800" style="font-variant-numeric:tabular-nums;letter-spacing:1px"><tspan style="fill:var(--b)">${d.slice(0,m)}</tspan><tspan style="fill:var(--muted)" font-weight="400">${d.slice(m)}…</tspan></text>`;
+  const ry=(Y0+Math.min(n,N.a.length-1)*dy+20)*zs+28;
+  o+=row(ry,q===1?p:p+'/'+q,d1)+row(ry+26,N.k,d2);
+  // the number line, zoomed until the gap shows
+  const Y=376,H=Hc,X=v=>220+(v-N.x)/H*185;
+  o+=`<line x1="20" y1="${Y}" x2="420" y2="${Y}" stroke="var(--ink)" stroke-width="1.8"/><line x1="220" y1="${Y-34}" x2="220" y2="${Y+12}" stroke="${PINK}" stroke-width="2.5"/><text x="220" y="${Y+30}" text-anchor="middle" font-size="17" font-weight="800" style="fill:${PINK}">${N.k}</text>`;
+  for(let j=0;j<=st;j++){const[pp,qq]=C[j],x=X(pp/qq),lab=qq===1?pp:pp+'/'+qq,cur=j===st;
+    if(x>26&&x<414)o+=`<circle cx="${x}" cy="${Y}" r="${cur?8:6}" fill="${cur?'var(--a)':'var(--b)'}" stroke="var(--ink)" stroke-width="1.8"/><text x="${Math.max(44,Math.min(396,x))}" y="${Y-16}" text-anchor="middle" font-size="${cur?16:13}" font-weight="800">${lab}</text>`;
+    else if(j===st-1){const left=x<=26,ax=left?22:418;o+=`<path d="M${ax} ${Y}l${left?10:-10} -7v14z" fill="var(--b)" stroke="var(--ink)" stroke-width="1.2"/><text x="${left?24:416}" y="${Y-16}" text-anchor="${left?'start':'end'}" font-size="13" font-weight="700" style="fill:var(--muted)">${lab}</text>`}}
+  const unit=Math.pow(10,Math.floor(Math.log10(H*.85))),ul=unit/H*185;
+  o+=`<path d="M${404-ul} ${Y+52}v10M${404-ul} ${Y+57}H404M404 ${Y+52}v10" stroke="var(--muted)" stroke-width="1.5" fill="none"/><text x="${404-ul/2}" y="${Y+46}" text-anchor="middle" font-size="12.5" style="fill:var(--muted)">${unit.toFixed(Math.max(0,Math.round(-Math.log10(unit))))}</text>`;
+  $('fig').innerHTML=o;
+}
+const Hgoal=()=>{const[p,q]=conv()[st];return Math.abs(p/q-N.x)*1.75};
+function ruleStop(){const[p,q]=conv()[st],e=p/q-N.x;
+  $('rule').innerHTML=`<span class="sm">${st===0?'keep only the whole part':'stop after the '+N.a[st]}</span><span class="big">${e<0?'too small':'too big'} by ${small(Math.abs(e))}</span>`}
+
+// ---------- tab 3: the best fraction for every denominator ----------
+function board(){const pts=[];let best=Infinity;for(let q=1;q<=N.Q;q++){const p=Math.round(N.x*q),e=Math.abs(N.x-p/q),rec=e<best-1e-15;if(rec)best=e;pts.push({q,p,e,rec})}return pts}
+function paintAll(){
+  const pts=board(),C=conv().filter(c=>c[1]<=N.Q&&c[0]===Math.round(N.x*c[1])),lo=Math.floor(Math.min(...pts.map(t=>Math.log10(t.e)))),X0=70,X1=424,Y0=34,Y1=292;let o='';
+  $('fig').setAttribute('viewBox','0 0 440 340');
+  const X=q=>X0+(q-1)/(N.Q-1)*(X1-X0),Y=e=>Y0+Math.log10(e)/lo*(Y1-Y0);
+  for(let k=0;k>=lo;k--)o+=`<line x1="${X0-6}" y1="${Y0+k/lo*(Y1-Y0)}" x2="${X1}" y2="${Y0+k/lo*(Y1-Y0)}" stroke="var(--line)" stroke-width="1"/>`+(k%2===0||lo>-6?`<text x="${X0-10}" y="${Y0+k/lo*(Y1-Y0)+4}" text-anchor="end" font-size="11" style="fill:var(--muted)">${k===0?'1':Math.pow(10,k).toFixed(-k)}</text>`:'');
+  o+=`<text x="${(X0+X1)/2}" y="${Y1+34}" text-anchor="middle" font-size="12.5" style="fill:var(--muted)">denominator</text><text x="${X0}" y="${Y1+18}" text-anchor="middle" font-size="11" style="fill:var(--muted)">1</text><text x="${X1}" y="${Y1+18}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${N.Q}</text><text x="${X0-10}" y="18" text-anchor="start" font-size="12.5" style="fill:var(--muted)">how far off</text>`;
+  pts.forEach(t=>{if(!(st>=1&&t.rec))o+=`<circle cx="${X(t.q)}" cy="${Y(t.e)}" r="2.6" fill="var(--muted)" opacity=".55"/>`});
+  if(st>=1)pts.forEach(t=>{if(t.rec)o+=`<circle cx="${X(t.q)}" cy="${Y(t.e)}" r="4.5" fill="var(--a)" stroke="var(--ink)" stroke-width="1.2"/>`});
+  if(st>=2)C.forEach(([p,q])=>{const x=X(q),y=Y(Math.abs(N.x-p/q)),left=x>X0+(X1-X0)*.55;
+    o+=`<circle cx="${x}" cy="${y}" r="7" fill="var(--b)" stroke="var(--ink)" stroke-width="1.8"/><text x="${x+(left?-11:11)}" y="${y+5}" text-anchor="${left?'end':'start'}" font-size="13" font-weight="800" paint-order="stroke" stroke="var(--card)" stroke-width="4">${q===1?p:p+'/'+q}</text>`});
+  $('fig').innerHTML=o;
+  const recs=pts.filter(t=>t.rec).length;
+  $('rule').innerHTML=st===0?`<span class="sm">the closest fraction for each denominator</span><span class="big">1 to ${N.Q}</span>`
+    :st===1?`<span class="sm">amber: closer than every smaller denominator</span><span class="big">${recs} record${recs>1?'s':''}</span>`
+    :`<span class="sm">the list picks out the deepest dips</span><span class="big">${C.map(([p,q])=>q===1?p:p+'/'+q).slice(0,5).join(', ')}</span>`;
+}
+
+const OP=x=>`<span class="op">${x}</span>`;
+function notes(){
+  const el=$('notes'),C=conv(),steps=x=>`<ol class="steps" id="steps">${x.map(t=>`<li role="button" tabindex="0"><span><b>${t}</b></span></li>`).join('')}</ol>`;
+  const list=`<p class="fm"><span>${N.k}</span>${OP('=')}<span>[${N.a[0]}; ${N.a.slice(1,N.k==='π'?5:6).join(', ')}, …]</span></p>`;
+  el.innerHTML=tab===CUT?`<h2>Where the numbers come from</h2>${steps(['The rectangle'].concat([...Array(N.n1)].map((_,i)=>N.a[i]+' square'+(N.a[i]>1?'s':''))))}${list}
+<p class="hint">The same cutting finds a GCF in <a href="euclid.html">Euclid&rsquo;s algorithm</a>. There it stops. Here it never does.</p>`
+   :tab===STOP?`<h2>Stop early</h2>${steps(C.slice(0,N.n2+1).map(([p,q])=>q===1?p:p+' / '+q))}${list}
+<p class="hint">The fractions land on one side of ${N.k}, then the other, closer each time.${N.k==='π'?' The 292 is huge, so stopping just before it, at 355/113, is a bargain.':''}</p>`
+   :`<h2>Every denominator</h2>${steps(['Every denominator','The records','The fractions from the list'])}
+<p class="hint">Lower is closer. Each step down the side is ten times closer.</p>`;
+  mark();
+}
+function mark(){const t=$('steps');if(t)[...t.children].forEach((li,i)=>{li.classList.toggle('on',i===st);li.setAttribute('aria-current',i===st?'step':'false')})}
+const last=()=>tab===CUT?N.n1:tab===STOP?N.n2:2;
+function ui(){$('prev').disabled=st===0;$('next').disabled=st===last();[...$('nums').children].forEach((b,i)=>b.classList.toggle('on',NUMS[i]===N));mark()}
+function draw(){if(tab===CUT){paintCut();ruleCut()}else if(tab===STOP){paintStop();ruleStop()}else paintAll();ui()}
+function jump(i){i=Math.max(0,Math.min(last(),i));if(i===st)return;const was=st;st=i;cancelAnimationFrame(raf);
+  if(tab===CUT){ruleCut();ui();
+    if(st===was+1&&st>=2){zu=0;zv=0;tween(u=>{zu=u;paintCut()},850,()=>{zu=1;tween(v=>{zv=v;paintCut()},350)})}
+    else if(st===was+1){zu=1;zv=0;tween(v=>{zv=v;paintCut()},350)}
+    else{zu=1;zv=1;paintCut()}}
+  else if(tab===STOP){const from=Hc,to=Hgoal();ruleStop();ui();tween(u=>{Hc=Math.exp(lerp(Math.log(from),Math.log(to),ease(u)));paintStop()},still?0:900)}
+  else draw()}
+function select(i){cancelAnimationFrame(raf);tab=i;st=0;zu=1;zv=1;Hc=Hgoal();[...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-selected',j===i));notes();draw()}
+$('tabs').innerHTML=TABS.map((t,i)=>`<button role="tab" type="button" aria-selected="${i===0}"><span class="n">${i+1}</span>${t}</button>`).join('');
+$('nums').innerHTML=NUMS.map((x,i)=>`<button type="button" data-i="${i}">${x.k}</button>`).join('');
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select([...$('tabs').children].indexOf(b))});
+$('nums').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;N=NUMS[+b.dataset.i];select(tab)});
+$('prev').addEventListener('click',()=>jump(st-1));$('next').addEventListener('click',()=>jump(st+1));
+$('notes').addEventListener('click',e=>{const li=e.target.closest('#steps li');if(li)jump([...li.parentNode.children].indexOf(li))});
+document.addEventListener('keydown',e=>{
+  const li=e.target.closest&&e.target.closest('#steps li');
+  if(li&&(e.key===' '||e.key==='Enter')){e.preventDefault();li.click();return}
+  const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();jump(st+d)});
+select(0);
+</script>
+</body>
+</html>

@@ -19,6 +19,7 @@ Live site: https://proofs-without-words.phfhung.workers.dev/
 | `euclid.html` | Euclid's algorithm for the GCF |
 | `bezout.html` | Bézout's identity: frog jumps and a clock |
 | `diagonal.html` | The diagonal and the GCF: a grid's diagonal passes through across + up − GCF squares, by walking it, by counting lines crossed, and by GCF blocks |
+| `cfrac.html` | Closing in on π: the continued fraction stopped early gives 3, 22/7, 333/106, 355/113 (stack, digits and a zooming number line), where the numbers come from (cutting squares), and the best fraction for every denominator; also √2 and φ |
 | `vieta.html` | Vieta's formula, step by step |
 | `parabola.html` | Folding a parabola from paper |
 | `jugs.html` | The Die Hard jug puzzle |
