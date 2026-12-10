@@ -121,76 +121,89 @@ ol.steps li.on::before{background:var(--accent);border-color:var(--accent);color
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const TABS=['Stop early','Cut squares','Every denominator'],PINK='#d6457a',STOP=0,CUT=1;
+const TABS=['Stop early','Find the numbers','Every denominator'],PINK='#d6457a',STOP=0,CUT=1;
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-// a = the continued fraction: how many whole squares fit at each cut
-const NUMS=[{k:'π',x:Math.PI,a:[3,7,15,1,292,1,1,1,2],n1:4,n2:3,Q:120},
-            {k:'√2',x:Math.SQRT2,a:[1,2,2,2,2,2,2,2,2],n1:5,n2:5,Q:100},
-            {k:'φ',x:(1+Math.sqrt(5))/2,a:[1,1,1,1,1,1,1,1,1,1],n1:6,n2:5,Q:100}];
-let N=NUMS[0],tab=0,st=0,raf=0,zu=1,zv=1,Hc=0;
+// LAD[k] = the divide-and-flip steps for each number: [whole part, digits after the point, value]
+const LAD={"π": [[3, "14159265", 3.141592653589793], [7, "06251330", 7.062513305931046], [15, "99659440", 15.99659440668572], [1, "00341723", 1.0034172310133727], [292, "63459101", 292.6345910143955], [1, "57581808", 1.5758180896283658], [1, "73665957", 1.7366595770643507]], "√2": [[1, "41421356", 1.4142135623730951], [2, "41421356", 2.414213562373095], [2, "41421356", 2.414213562373095], [2, "41421356", 2.414213562373095], [2, "41421356", 2.414213562373095], [2, "41421356", 2.414213562373095], [2, "41421356", 2.414213562373095]], "φ": [[1, "61803398", 1.618033988749895], [1, "61803398", 1.618033988749895], [1, "61803398", 1.618033988749895], [1, "61803398", 1.618033988749895], [1, "61803398", 1.618033988749895], [1, "61803398", 1.618033988749895], [1, "61803398", 1.618033988749895]]};
+// n2 = how many fractions to show after the first, n1 = how many numbers to find
+const NUMS=[{k:'π',x:Math.PI,n1:6,n2:5,Q:120},{k:'√2',x:Math.SQRT2,n1:5,n2:5,Q:100},{k:'φ',x:(1+Math.sqrt(5))/2,n1:6,n2:5,Q:100}];
+NUMS.forEach(M=>M.a=LAD[M.k].map(r=>r[0]));
+let N=NUMS[0],tab=0,st=0,raf=0,zu=1,zv=1;
 const lerp=(p,q,t)=>p+(q-p)*t,ease=u=>u*u*(3-2*u),VE='vector-effect="non-scaling-stroke"';
+const frac=([p,q])=>q===1?String(p):p+'/'+q;
 // the fractions you get by stopping after 1, 2, 3 ... numbers of the list
 const conv=()=>{const P=[1,N.a[0]],Q=[0,1];for(let i=1;i<N.a.length;i++){P.push(N.a[i]*P[i]+P[i-1]);Q.push(N.a[i]*Q[i]+Q[i-1])}return P.slice(1).map((p,i)=>[p,Q[i+1]])};
-// the k-th rectangle: long side L, short side S, a squares fit, a strip r wide is left
-const rect=k=>{let L=N.x,S=1;for(let i=1;i<k;i++){const r=L-N.a[i-1]*S;L=S;S=r}const a=N.a[k-1];return{L,S,a,r:L-a*S}};
 const small=v=>v.toFixed(Math.max(2,1-Math.floor(Math.log10(v))));
 function tween(step,dur,done){cancelAnimationFrame(raf);if(still){step(1);done&&done();return}const t0=performance.now();
   const f=t=>{const u=Math.min(1,(t-t0)/dur);step(u);if(u<1)raf=requestAnimationFrame(f);else done&&done()};raf=requestAnimationFrame(f)}
 
-// ---------- tab 1: cut whole squares off the rectangle ----------
+// ---------- tab 1: stop the stack early ----------
+function paintStop(){
+  const C=conv(),n=st+1,top=N.n2+1,X0=22,Y0=44,dx=34,dy=27,XR=X0+n*dx+26,zs=Math.min(1.45,416/(XR+150));let o='';
+  const rows=top+1,TY=(Y0+top*dy+12)*Math.min(1.45,416/(X0+top*dx+26+150))+34,RH=24;
+  $('fig').setAttribute('viewBox',`0 0 440 ${TY+rows*RH+4}`);
+  // the stack: dark down to where we stop, faint below
+  o+=`<g transform="scale(${zs})">`;
+  for(let i=0;i<=n&&i<N.a.length;i++){const x=X0+i*dx,y=Y0+i*dy,len=String(N.a[i]).length;
+    o+=`<text x="${x}" y="${y}" font-size="18" font-weight="800" opacity="${i<n?1:.22}">${N.a[i]}</text>`;
+    if(i<n){const xb=x+Math.max(dx-5,len*10+17);
+      o+=`<g opacity="${i<n-1?1:.22}"><text x="${x+len*10+4}" y="${y}" font-size="16">+</text><line x1="${xb}" y1="${y-6}" x2="${XR}" y2="${y-6}" stroke="var(--ink)" stroke-width="1.8"/><text x="${(xb+XR)/2}" y="${y-10}" text-anchor="middle" font-size="14" font-weight="700">1</text></g>`}
+    else o+=`<text x="${x+len*10+4}" y="${y}" font-size="16" opacity=".22">+ …</text>`}
+  const[p,q]=C[st],fw=Math.max(String(p).length,String(q).length)*15+14,fx=XR+34+fw/2;
+  o+=`<text x="${XR+10}" y="${Y0+10}" font-size="24" font-weight="800">=</text>`;
+  if(q===1)o+=`<text x="${fx}" y="${Y0+12}" text-anchor="middle" font-size="28" font-weight="800">${p}</text>`;
+  else o+=`<text x="${fx}" y="${Y0-3}" text-anchor="middle" font-size="24" font-weight="800">${p}</text><line x1="${fx-fw/2}" y1="${Y0+4}" x2="${fx+fw/2}" y2="${Y0+4}" stroke="var(--ink)" stroke-width="2.2"/><text x="${fx}" y="${Y0+28}" text-anchor="middle" font-size="24" font-weight="800">${q}</text>`;
+  o+='</g>';
+  // every fraction so far: which digits agree, and which side of the number it is on
+  const LX=372,d2=N.x.toFixed(12),errs=C.slice(0,top).map(c=>Math.abs(c[0]/c[1]-N.x)),hi=Math.log10(Math.max(...errs)),lo=Math.log10(Math.min(...errs));
+  o+=`<text x="${LX-8}" y="${TY-10}" text-anchor="end" font-size="11.5" style="fill:var(--muted)">too small</text><text x="${LX+8}" y="${TY-10}" font-size="11.5" style="fill:var(--muted)">too big</text><line x1="${LX}" y1="${TY-22}" x2="${LX}" y2="${TY+top*RH+6}" stroke="${PINK}" stroke-width="2.5"/>`;
+  const digits=(d,m,on)=>`<tspan style="fill:var(--b)" font-weight="800">${d.slice(0,m)}</tspan><tspan style="fill:${on?'var(--ink)':'var(--muted)'}">${d.slice(m)}</tspan>`;
+  for(let j=0;j<=st;j++){const c=C[j][0]/C[j][1],d1=c.toFixed(12),y=TY+j*RH+17,on=j===st;let m=0;while(m<d1.length&&d1[m]===d2[m])m++;
+    const off=6+36*(hi>lo?(Math.log10(errs[j])-lo)/(hi-lo):1),mx=LX+(c<N.x?-off:off);
+    if(on)o+=`<rect x="6" y="${y-17}" width="428" height="${RH}" rx="6" fill="var(--paper)"/><line x1="${LX}" y1="${y-17}" x2="${LX}" y2="${y+7}" stroke="${PINK}" stroke-width="2.5"/>`;
+    o+=`<text x="118" y="${y}" text-anchor="end" font-size="13.5" font-weight="${on?800:400}"${on?'':' style="fill:var(--muted)"'}>${frac(C[j])}</text><text x="128" y="${y}" font-size="16.5" style="font-variant-numeric:tabular-nums;letter-spacing:.6px">${digits(d1,m,on)}</text><circle cx="${mx}" cy="${y-5}" r="${on?6.5:5}" fill="${on?'var(--a)':'var(--b)'}" stroke="var(--ink)" stroke-width="1.5"/>`}
+  const py=TY+top*RH+17;
+  o+=`<line x1="10" y1="${py-19}" x2="330" y2="${py-19}" stroke="var(--line)" stroke-width="1.5"/><text x="118" y="${py}" text-anchor="end" font-size="16" font-weight="800" style="fill:${PINK}">${N.k}</text><text x="128" y="${py}" font-size="16.5" font-weight="800" style="font-variant-numeric:tabular-nums;letter-spacing:.6px">${d2}…</text><text x="${LX}" y="${py+2}" text-anchor="middle" font-size="16" font-weight="800" style="fill:${PINK}" paint-order="stroke" stroke="var(--card)" stroke-width="5">${N.k}</text>`;
+  $('fig').innerHTML=o;
+  const e=p/q-N.x;
+  $('rule').innerHTML=`<span class="sm">${st===0?'keep only the whole part':'stop after the '+N.a[st]}</span><span class="big">${e<0?'too small':'too big'} by ${small(Math.abs(e))}</span>`;
+}
+
+// ---------- tab 2: where the numbers come from. Keep the whole part, flip what is left ----------
+// the k-th rectangle is v wide and 1 tall: a whole squares fit, a strip r wide is left
+const rect=k=>{const[a,f,v]=LAD[N.k][k-1];return{L:v,a,r:v-a}};
 function pic(k,cut,op){
-  const R=rect(k),sc=Math.min(400/R.L,180/R.S),x0=220-R.L*sc/2,y0=118-R.S*sc/2,s=R.S*sc;let o='';
+  const R=rect(k),CY=112;let o='';
+  if(R.a>20){ // too many squares to draw: show the two ends
+    const s=40,x0=220-(5*s+70+R.r*s)/2,y0=CY-s/2,xs=[0,1,2,3*s/ s+70/s,4+70/s].map(t=>x0+t*s);
+    if(cut){xs.forEach(x=>o+=`<rect x="${x}" y="${y0}" width="${s}" height="${s}" fill="var(--b-soft)" stroke="var(--ink)" stroke-width="1.5" opacity="${op}"/>`);
+      o+=`<text x="${x0+3*s+35}" y="${CY+6}" text-anchor="middle" font-size="18" font-weight="800" opacity="${op}">· · ·</text><text x="${x0+(5*s+70)/2}" y="${y0-12}" text-anchor="middle" font-size="16" font-weight="800" opacity="${op}">${R.a} squares</text><rect x="${x0+5*s+70}" y="${y0}" width="${R.r*s}" height="${s}" fill="var(--a)" opacity="${op}"/>`}
+    o+=`<path d="M${x0+3*s+6} ${y0}H${x0}v${s}H${x0+3*s+6}M${x0+3*s+64} ${y0}H${x0+5*s+70+R.r*s}v${s}H${x0+3*s+64}" fill="none" stroke="var(--ink)" stroke-width="2.2"/>`;
+    return{o,big:true,y0,h:s,x0,w:5*s+70+R.r*s}}
+  const sc=Math.min(400/R.L,170),x0=220-R.L*sc/2,y0=CY-sc/2,s=sc;
   if(cut){for(let i=0;i<R.a;i++){o+=`<rect x="${x0+i*s}" y="${y0}" width="${s}" height="${s}" fill="var(--b-soft)" stroke="var(--ink)" stroke-width="1.5" opacity="${op}" ${VE}/>`;
       if(s>=24)o+=`<text x="${x0+i*s+s/2}" y="${y0+s/2+Math.min(18,s*.3)*.36}" text-anchor="middle" font-size="${Math.min(18,s*.3)}" font-weight="800" opacity="${op}">${i+1}</text>`}
-    o+=`<rect x="${x0+R.a*s}" y="${y0}" width="${Math.max(1.2,R.r*sc)}" height="${s}" fill="var(--a)" opacity="${op}"/>`}
+    o+=`<rect x="${x0+R.a*s}" y="${y0}" width="${Math.max(1.5,R.r*sc)}" height="${s}" fill="var(--a)" opacity="${op}"/>`}
   o+=`<rect x="${x0}" y="${y0}" width="${R.L*sc}" height="${s}" fill="none" stroke="var(--ink)" stroke-width="2.2" ${VE}/>`;
-  return{o,sc,sx:x0+(R.a*R.S+R.r/2)*sc,x0,y0,w:R.L*sc,h:s};
+  return{o,sc,sx:x0+(R.a+R.r/2)*sc,x0,y0,w:R.L*sc,h:s,CY};
 }
 function paintCut(){
-  let o='';$('fig').setAttribute('viewBox','0 0 440 250');
-  if(st===0){const P=pic(1,false,1);o=P.o+`<text x="220" y="${P.y0+P.h+24}" text-anchor="middle" font-size="18" font-weight="800">${N.k}</text><text x="${P.x0-10}" y="${P.y0+P.h/2+6}" text-anchor="end" font-size="18" font-weight="800">1</text>`}
-  else if(zu<1&&st>=2){const A=pic(st-1,true,1),B=pic(st,false,1),e=ease(zu);
-    o=`<g transform="translate(220 118) rotate(${90*e}) scale(${Math.pow(B.sc/A.sc,e)}) translate(${-lerp(220,A.sx,e)} ${-lerp(118,118,e)})">${A.o}</g>`}
-  else o=pic(st,true,ease(zv)).o;
+  const L=LAD[N.k],RY=236,RH=27;let o='';
+  $('fig').setAttribute('viewBox',`0 0 440 ${RY+N.n1*RH+10}`);
+  const k=Math.max(1,st),A=st>=2?pic(st-1,true,1):null,B=pic(k,st>0,st>0?ease(zv):1);
+  if(st>=2&&zu<1&&!A.big&&!B.big){const e=ease(zu),Sc=B.w/A.h;
+    o=`<g transform="translate(220 112) rotate(${90*e}) scale(${Math.pow(Sc,e)}) translate(${-lerp(220,A.sx,e)} -112)">${A.o}</g>`}
+  else{o=B.o;const v=L[k-1][2];
+    o+=`<text x="${B.x0+B.w/2}" y="${B.y0+B.h+22}" text-anchor="middle" font-size="15" font-weight="800">${k===1?N.k+' = ':''}${v.toFixed(4)}${B.big?'…':''} long</text><text x="${B.x0-8}" y="${B.y0+B.h/2+5}" text-anchor="end" font-size="15" font-weight="800">1</text>`}
+  // the sums so far: whole part teal, the rest amber
+  for(let j=1;j<=st;j++){const[a,f]=L[j-1],y=RY+(j-1)*RH+18,on=j===st;
+    if(on)o+=`<rect x="6" y="${y-18.5}" width="428" height="${RH}" rx="6" fill="var(--paper)"/>`;
+    o+=`<text x="196" y="${y}" text-anchor="end" font-size="16.5" style="font-variant-numeric:tabular-nums">${j===1?`<tspan font-weight="800">${N.k}</tspan>`:`1 ÷ <tspan style="fill:var(--a)" font-weight="800">0.${L[j-2][1]}</tspan>`}</text><text x="210" y="${y}" text-anchor="middle" font-size="16.5">=</text><text x="268" y="${y}" text-anchor="end" font-size="18.5" font-weight="800" style="fill:var(--b)">${a}</text><text x="269" y="${y}" font-size="16.5" font-weight="800" style="fill:var(--a);font-variant-numeric:tabular-nums">.${f}…</text>`}
   $('fig').innerHTML=o;
 }
-function ruleCut(){const R=st?rect(st):0,list=N.a.slice(0,st).join(', '),nextBig=st&&N.a[st]>=20;
-  $('rule').innerHTML=st===0?`<span class="sm">a rectangle ${N.k} wide and 1 tall</span><span class="big">${N.k} = ${N.x.toFixed(6)}…</span>`
-    :`<span class="sm">${st>1?'turn the strip: ':''}${R.a} whole square${R.a>1?'s fit':' fits'}${nextBig?', and almost nothing is left':', and a strip is left'}</span><span class="big">${list}</span>`}
-
-// ---------- tab 2: stop the stack early, see where the fraction lands ----------
-function paintStop(){
-  const C=conv(),n=st+1,[p,q]=C[st],c=p/q,X0=24,Y0=46,dx=34,dy=30,XR=X0+n*dx+26;let o='';
-  $('fig').setAttribute('viewBox','0 0 440 448');const zs=Math.min(1.4,420/(XR+130));o+=`<g transform="scale(${zs})">`;
-  // the stack: ink down to where we stop, faint below
-  for(let i=0;i<=n&&i<N.a.length;i++){const x=X0+i*dx,y=Y0+i*dy,on=i<n,op=on?1:.22;
-    o+=`<text x="${x}" y="${y}" font-size="18" font-weight="800" opacity="${op}">${N.a[i]}</text>`;
-    const more=i<n;if(more){const xb=x+Math.max(dx-5,String(N.a[i]).length*10+17),o2=i<n-1?1:.22;
-      o+=`<g opacity="${o2}"><text x="${x+String(N.a[i]).length*10+4}" y="${y}" font-size="16">+</text><line x1="${xb}" y1="${y-6}" x2="${XR}" y2="${y-6}" stroke="var(--ink)" stroke-width="1.8"/><text x="${(xb+XR)/2}" y="${y-11}" text-anchor="middle" font-size="15" font-weight="700">1</text></g>`}
-    else o+=`<text x="${x+String(N.a[i]).length*10+4}" y="${y}" font-size="16" opacity=".22">+ …</text>`}
-  // what it comes to
-  const fx=XR+74;o+=`<text x="${XR+12}" y="${Y0+12}" font-size="24" font-weight="800">=</text>`;
-  if(q===1)o+=`<text x="${fx}" y="${Y0+14}" text-anchor="middle" font-size="30" font-weight="800">${p}</text>`;
-  else o+=`<text x="${fx}" y="${Y0-2}" text-anchor="middle" font-size="26" font-weight="800">${p}</text><line x1="${fx-44}" y1="${Y0+6}" x2="${fx+44}" y2="${Y0+6}" stroke="var(--ink)" stroke-width="2.2"/><text x="${fx}" y="${Y0+32}" text-anchor="middle" font-size="26" font-weight="800">${q}</text>`;
-  o+='</g>';
-  // digits: how many agree
-  const d1=c.toFixed(9),d2=N.x.toFixed(9);let m=0;while(m<d1.length&&d1[m]===d2[m])m++;
-  const row=(y,lab,d)=>`<text x="118" y="${y}" text-anchor="end" font-size="15" style="fill:var(--muted)">${lab}</text><text x="128" y="${y}" font-size="19" font-weight="800" style="font-variant-numeric:tabular-nums;letter-spacing:1px"><tspan style="fill:var(--b)">${d.slice(0,m)}</tspan><tspan style="fill:var(--muted)" font-weight="400">${d.slice(m)}…</tspan></text>`;
-  const ry=(Y0+Math.min(n,N.a.length-1)*dy+20)*zs+28;
-  o+=row(ry,q===1?p:p+'/'+q,d1)+row(ry+26,N.k,d2);
-  // the number line, zoomed until the gap shows
-  const Y=376,H=Hc,X=v=>220+(v-N.x)/H*185;
-  o+=`<line x1="20" y1="${Y}" x2="420" y2="${Y}" stroke="var(--ink)" stroke-width="1.8"/><line x1="220" y1="${Y-34}" x2="220" y2="${Y+12}" stroke="${PINK}" stroke-width="2.5"/><text x="220" y="${Y+30}" text-anchor="middle" font-size="17" font-weight="800" style="fill:${PINK}">${N.k}</text>`;
-  for(let j=0;j<=st;j++){const[pp,qq]=C[j],x=X(pp/qq),lab=qq===1?pp:pp+'/'+qq,cur=j===st;
-    if(x>26&&x<414)o+=`<circle cx="${x}" cy="${Y}" r="${cur?8:6}" fill="${cur?'var(--a)':'var(--b)'}" stroke="var(--ink)" stroke-width="1.8"/><text x="${Math.max(44,Math.min(396,x))}" y="${Y-16}" text-anchor="middle" font-size="${cur?16:13}" font-weight="800">${lab}</text>`;
-    else if(j===st-1){const left=x<=26,ax=left?22:418;o+=`<path d="M${ax} ${Y}l${left?10:-10} -7v14z" fill="var(--b)" stroke="var(--ink)" stroke-width="1.2"/><text x="${left?24:416}" y="${Y-16}" text-anchor="${left?'start':'end'}" font-size="13" font-weight="700" style="fill:var(--muted)">${lab}</text>`}}
-  const unit=Math.pow(10,Math.floor(Math.log10(H*.85))),ul=unit/H*185;
-  o+=`<path d="M${404-ul} ${Y+52}v10M${404-ul} ${Y+57}H404M404 ${Y+52}v10" stroke="var(--muted)" stroke-width="1.5" fill="none"/><text x="${404-ul/2}" y="${Y+46}" text-anchor="middle" font-size="12.5" style="fill:var(--muted)">${unit.toFixed(Math.max(0,Math.round(-Math.log10(unit))))}</text>`;
-  $('fig').innerHTML=o;
-}
-const Hgoal=()=>{const[p,q]=conv()[st];return Math.abs(p/q-N.x)*1.75};
-function ruleStop(){const[p,q]=conv()[st],e=p/q-N.x;
-  $('rule').innerHTML=`<span class="sm">${st===0?'keep only the whole part':'stop after the '+N.a[st]}</span><span class="big">${e<0?'too small':'too big'} by ${small(Math.abs(e))}</span>`}
+function ruleCut(){const L=LAD[N.k],list=N.a.slice(0,st).join(', ');
+  $('rule').innerHTML=st===0?`<span class="sm">how many whole squares fit?</span><span class="big">${N.k} = ${N.a[0]}.${L[0][1]}…</span>`
+    :`<span class="sm">${st===1?`keep the whole part. 0.${L[0][1]}… is left`:`flip what was left, then keep the whole part`}</span><span class="big">${list}</span>`}
 
 // ---------- tab 3: the best fraction for every denominator ----------
 function board(){const pts=[];let best=Infinity;for(let q=1;q<=N.Q;q++){const p=Math.round(N.x*q),e=Math.abs(N.x-p/q),rec=e<best-1e-15;if(rec)best=e;pts.push({q,p,e,rec})}return pts}
@@ -202,39 +215,38 @@ function paintAll(){
   o+=`<text x="${(X0+X1)/2}" y="${Y1+34}" text-anchor="middle" font-size="12.5" style="fill:var(--muted)">denominator</text><text x="${X0}" y="${Y1+18}" text-anchor="middle" font-size="11" style="fill:var(--muted)">1</text><text x="${X1}" y="${Y1+18}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${N.Q}</text><text x="${X0-10}" y="18" text-anchor="start" font-size="12.5" style="fill:var(--muted)">how far off</text>`;
   pts.forEach(t=>{if(!(st>=1&&t.rec))o+=`<circle cx="${X(t.q)}" cy="${Y(t.e)}" r="2.6" fill="var(--muted)" opacity=".55"/>`});
   if(st>=1)pts.forEach(t=>{if(t.rec)o+=`<circle cx="${X(t.q)}" cy="${Y(t.e)}" r="4.5" fill="var(--a)" stroke="var(--ink)" stroke-width="1.2"/>`});
-  if(st>=2)C.forEach(([p,q])=>{const x=X(q),y=Y(Math.abs(N.x-p/q)),left=x>X0+(X1-X0)*.55;
-    o+=`<circle cx="${x}" cy="${y}" r="7" fill="var(--b)" stroke="var(--ink)" stroke-width="1.8"/><text x="${x+(left?-11:11)}" y="${y+5}" text-anchor="${left?'end':'start'}" font-size="13" font-weight="800" paint-order="stroke" stroke="var(--card)" stroke-width="4">${q===1?p:p+'/'+q}</text>`});
+  if(st>=2)C.forEach(c=>{const x=X(c[1]),y=Y(Math.abs(N.x-c[0]/c[1])),left=x>X0+(X1-X0)*.55;
+    o+=`<circle cx="${x}" cy="${y}" r="7" fill="var(--b)" stroke="var(--ink)" stroke-width="1.8"/><text x="${x+(left?-11:11)}" y="${y+5}" text-anchor="${left?'end':'start'}" font-size="13" font-weight="800" paint-order="stroke" stroke="var(--card)" stroke-width="4">${frac(c)}</text>`});
   $('fig').innerHTML=o;
   const recs=pts.filter(t=>t.rec).length;
   $('rule').innerHTML=st===0?`<span class="sm">the closest fraction for each denominator</span><span class="big">1 to ${N.Q}</span>`
     :st===1?`<span class="sm">amber: closer than every smaller denominator</span><span class="big">${recs} record${recs>1?'s':''}</span>`
-    :`<span class="sm">the list picks out the deepest dips</span><span class="big">${C.map(([p,q])=>q===1?p:p+'/'+q).slice(0,5).join(', ')}</span>`;
+    :`<span class="sm">the fractions from the stack are the deepest dips</span><span class="big">${C.map(frac).slice(0,5).join(', ')}</span>`;
 }
 
 const OP=x=>`<span class="op">${x}</span>`;
 function notes(){
   const el=$('notes'),C=conv(),steps=x=>`<ol class="steps" id="steps">${x.map(t=>`<li role="button" tabindex="0"><span><b>${t}</b></span></li>`).join('')}</ol>`;
-  const list=`<p class="fm"><span>${N.k}</span>${OP('=')}<span>[${N.a[0]}; ${N.a.slice(1,N.k==='π'?5:6).join(', ')}, …]</span></p>`;
-  el.innerHTML=tab===CUT?`<h2>Where the numbers come from</h2>${steps(['The rectangle'].concat([...Array(N.n1)].map((_,i)=>N.a[i]+' square'+(N.a[i]>1?'s':''))))}${list}
+  const list=`<p class="fm"><span>${N.k}</span>${OP('=')}<span>[${N.a[0]}; ${N.a.slice(1,6).join(', ')}, …]</span></p>`;
+  el.innerHTML=tab===STOP?`<h2>Stop early</h2>${steps(C.slice(0,N.n2+1).map(c=>frac(c).replace('/',' / ')))}
+<p class="hint">Teal digits agree with ${N.k}. The dots show which side each fraction is on: they swap sides and close in.${N.k==='π'?' The 292 is huge, so stopping just before it, at 355/113, is a bargain.':''}</p>`
+   :tab===CUT?`<h2>Find the numbers</h2>${steps([N.k+' wide, 1 tall'].concat([...Array(N.n1)].map((_,i)=>(i?'Flip, keep ':'Keep ')+N.a[i])))}${list}
+<p class="hint">Teal is the whole part: the squares that fit. Amber is what is left: the strip. Flipping it is the same as turning the strip on its side.</p>
 <p class="hint">The same cutting finds a GCF in <a href="euclid.html">Euclid&rsquo;s algorithm</a>. There it stops. Here it never does.</p>`
-   :tab===STOP?`<h2>Stop early</h2>${steps(C.slice(0,N.n2+1).map(([p,q])=>q===1?p:p+' / '+q))}${list}
-<p class="hint">The fractions land on one side of ${N.k}, then the other, closer each time.${N.k==='π'?' The 292 is huge, so stopping just before it, at 355/113, is a bargain.':''}</p>`
-   :`<h2>Every denominator</h2>${steps(['Every denominator','The records','The fractions from the list'])}
-<p class="hint">Lower is closer. Each step down the side is ten times closer.</p>`;
+   :`<h2>Every denominator</h2>${steps(['Every denominator','The records','The fractions from the stack'])}
+<p class="hint">Lower is closer. Each line down is ten times closer.</p>`;
   mark();
 }
 function mark(){const t=$('steps');if(t)[...t.children].forEach((li,i)=>{li.classList.toggle('on',i===st);li.setAttribute('aria-current',i===st?'step':'false')})}
 const last=()=>tab===CUT?N.n1:tab===STOP?N.n2:2;
 function ui(){$('prev').disabled=st===0;$('next').disabled=st===last();[...$('nums').children].forEach((b,i)=>b.classList.toggle('on',NUMS[i]===N));mark()}
-function draw(){if(tab===CUT){paintCut();ruleCut()}else if(tab===STOP){paintStop();ruleStop()}else paintAll();ui()}
-function jump(i){i=Math.max(0,Math.min(last(),i));if(i===st)return;const was=st;st=i;cancelAnimationFrame(raf);
-  if(tab===CUT){ruleCut();ui();
-    if(st===was+1&&st>=2){zu=0;zv=0;tween(u=>{zu=u;paintCut()},850,()=>{zu=1;tween(v=>{zv=v;paintCut()},350)})}
-    else if(st===was+1){zu=1;zv=0;tween(v=>{zv=v;paintCut()},350)}
-    else{zu=1;zv=1;paintCut()}}
-  else if(tab===STOP){const from=Hc,to=Hgoal();ruleStop();ui();tween(u=>{Hc=Math.exp(lerp(Math.log(from),Math.log(to),ease(u)));paintStop()},still?0:900)}
+function draw(){if(tab===CUT){paintCut();ruleCut()}else if(tab===STOP)paintStop();else paintAll();ui()}
+function jump(i){i=Math.max(0,Math.min(last(),i));if(i===st)return;const was=st;st=i;cancelAnimationFrame(raf);zu=1;zv=1;
+  if(tab===CUT&&st===was+1){ruleCut();ui();const zoom=st>=2&&rect(st).a<=20&&rect(st-1).a<=20;
+    if(zoom){zu=0;zv=0;tween(u=>{zu=u;paintCut()},850,()=>{zu=1;tween(v=>{zv=v;paintCut()},350)})}
+    else{zv=0;tween(v=>{zv=v;paintCut()},350)}}
   else draw()}
-function select(i){cancelAnimationFrame(raf);tab=i;st=0;zu=1;zv=1;Hc=Hgoal();[...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-selected',j===i));notes();draw()}
+function select(i){cancelAnimationFrame(raf);tab=i;st=0;zu=1;zv=1;[...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-selected',j===i));notes();draw()}
 $('tabs').innerHTML=TABS.map((t,i)=>`<button role="tab" type="button" aria-selected="${i===0}"><span class="n">${i+1}</span>${t}</button>`).join('');
 $('nums').innerHTML=NUMS.map((x,i)=>`<button type="button" data-i="${i}">${x.k}</button>`).join('');
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select([...$('tabs').children].indexOf(b))});
