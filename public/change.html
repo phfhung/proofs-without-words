@@ -141,7 +141,7 @@ pre.code{margin:0 0 8px;padding:12px 14px;border-radius:10px;background:var(--pa
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const TABS=['Count','Recursion','Multiply','Every coin'],PINK='#d6457a';
+const TABS=['Count','Recursion','Multiply','Partitions'],PINK='#d6457a';
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const C3=[1,5,25],C5=[1,5,10,25,50];
 const COL={1:'var(--a)',5:'var(--b)',10:PINK,25:'var(--c)',50:'var(--muted)'},SOFT={1:'var(--a-soft)',5:'var(--b-soft)',10:'var(--paper)',25:'var(--c-soft)',50:'var(--paper)'},NAME={1:'penny',5:'nickel',10:'dime',25:'quarter',50:'half-dollar'};
@@ -305,7 +305,7 @@ function paintAll(){
     L.forEach(pt=>{const lab=pt.join('+'),w=Math.max(pt[0]*s,lab.length*5.9),hh=pt.length*s+16;if(x+w>428){x=14;y+=rowH+12;rowH=0}
       pt.forEach((len,r)=>{for(let k=0;k<len;k++)o+=`<rect x="${x+k*s}" y="${y+r*s}" width="${s}" height="${s}" fill="var(--b-soft)" stroke="var(--ink)" stroke-width="1"/>`});
       o+=`<text x="${x}" y="${y+pt.length*s+12}" font-size="10" font-weight="700" class="mu">${lab}</text>`;x+=w+16;rowH=Math.max(rowH,hh)});
-    box(y+rowH+8);$('fig').innerHTML=o;rule(`ways to write ${N} as a sum: every row of squares is one coin`,`p(${N}) = ${P[N]}`);return}
+    box(y+rowH+8);$('fig').innerHTML=o;rule(`the partitions of ${N}: every way to write it as a sum. A row of squares is one coin`,`p(${N}) = ${P[N]}`);return}
   const X=n=>54+n*1.84,Y=v=>196-Math.log10(v)*13.4;let o='';box(296);
   [0,3,6,9,12].forEach(e=>{o+=`<line x1="54" y1="${Y(10**e)}" x2="424" y2="${Y(10**e)}" stroke="var(--line)" stroke-width="1"/><text x="46" y="${Y(10**e)+4}" text-anchor="end" font-size="11" class="mu">${e?`10<tspan dy="-4" font-size="8">${e}</tspan>`:'1'}</text>`});
   [0,50,100,150,200].forEach(n=>o+=`<text x="${X(n)}" y="212" text-anchor="middle" font-size="11.5" font-weight="700">${n}</text>`);
@@ -339,7 +339,7 @@ ways(${A}, [25, 5, 1])   <span class="mu"># ${T3[2][A/5]}</span></pre>
    :tab===2?`<h2>Multiply</h2>${steps(['A bracket for each coin','Multiply two brackets','Pennies fill the rest','The whole product'])}
 <p class="fm"><span class="g">${FR('1',`(1 &minus; <i>x</i>)&thinsp;(1 &minus; <i>x</i><sup>5</sup>)&thinsp;(1 &minus; <i>x</i><sup>25</sup>)`)}</span><span class="g">${OP('=')}<span>&#8943;</span>${OP('+')}<span>${T3[2][A/5]}${SUP(A)}</span>${OP('+')}<span>&#8943;</span></span></p>
 <p class="hint">Each bracket is 1 + r + r<sup>2</sup> + &#8943; = 1/(1 &minus; r). Tap a box in the grid.</p>`
-   :`<h2>Every coin</h2>${steps(['A coin of every size','The count grows fast','Hardy and Ramanujan&rsquo;s formula'])}
+   :`<h2>Partitions</h2>${steps(['A coin of every size','The count grows fast','Hardy and Ramanujan&rsquo;s formula'])}
 <p class="fm"><span class="g"><span>p(n)</span>${OP('&asymp;')}${FR(`e<sup>&pi;&radic;<span class="rt">2n/3</span></sup>`,`4n&radic;<span class="rt">3</span>`)}</span></p>
 <p class="fm"><span class="g">${FR('1',`(1 &minus; <i>x</i>)&thinsp;(1 &minus; <i>x</i><sup>2</sup>)&thinsp;(1 &minus; <i>x</i><sup>3</sup>)&thinsp;&#8943;`)}</span><span class="g">${OP('=')}<span>1 + <i>x</i> + 2<i>x</i><sup>2</sup> + 3<i>x</i><sup>3</sup> + 5<i>x</i><sup>4</sup> + &#8943;</span></span></p>
 <p class="hint">Same brackets, one for every size of coin. Hardy and Ramanujan got the formula from this product in 1918.</p>`;
