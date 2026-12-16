@@ -177,30 +177,35 @@ function rowOf(w,y,out,u,op){const S=zoom(),rq=11*S,rn=7.5*S,rp=3.3*S;let x=16,o
 function qpill(cx,cy,a,k){const z=1.15,w=PW*z,h=PH*z;let o=`<rect x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}" rx="${h/2}" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/><text x="${cx-4*z}" y="${cy+4.3*z}" text-anchor="end" font-size="${12.5*z}" font-weight="800">${a}&cent;</text>`;
   for(let i=0;i<k;i++)o+=`<circle cx="${cx+(6+9.5*i)*z}" cy="${cy}" r="${4*z}" fill="${COL[C3[k-1-i]]}" stroke="var(--ink)" stroke-width=".7"/>`;return o}
 
-// ---------- tab 1: one question becomes two smaller ones, shown on the rows of coins ----------
+// ---------- tab 1: start from the question, split it, answer the two smaller ones, then build the list ----------
 function paintCount(){
-  const L=waysList(),GA=L.filter(w=>w.q),GB=L.filter(w=>!w.q),rh=25*zoom(),g=st===0?0:st===1?t:1,HD=36,QX=16+PW*1.15/2,TX=16+PW*1.15+10;
+  const L=waysList(),GA=L.filter(w=>w.q),GB=L.filter(w=>!w.q),rh=25*zoom(),HD=36,QX=16+PW*1.15/2,TX=16+PW*1.15+10;
   let y=6,o='';
   const yTop=y;y+=HD;
-  const aTop=y;if(GA.length)y+=HD*g;const aRows=GA.map(w=>{const r=y+rh/2;y+=rh;return[w,r]});const aEnd=y;if(GA.length)y+=8*g;
-  const bTop=y;y+=HD*g;const bRows=GB.map(w=>{const r=y+rh/2;y+=rh;return[w,r]});const bEnd=y;
+  const aTop=y;if(GA.length)y+=HD;const aRows=GA.map(w=>{const r=y+rh/2;y+=rh;return[w,r]});const aEnd=y;if(GA.length)y+=8;
+  const bTop=y;y+=HD;const bRows=GB.map(w=>{const r=y+rh/2;y+=rh;return[w,r]});const bEnd=y;
   box(y+6);
-  const wq=GA.length,nq=GB.length,dimA=st===3?.3:1,dimB=st===2?.3:1,out=st<2?0:st===2?t:1;
+  const wq=GA.length,nq=GB.length;
+  const f1=st===0?0:st===1?t:1;            // the two smaller questions
+  const f2=st<2?0:st===2?t:1;              // their lists
+  const out=st<3?1:st===3?1-t:0;           // the quarter waits at the side (1) or is back in its row (0)
   const band=(y0,y1,fill)=>`<rect x="6" y="${y0}" width="428" height="${y1-y0}" rx="10" fill="${fill}"/>`;
   const head=(y0,cls,txt,a,k)=>(k?qpill(QX,y0+HD/2,a,k):'')+`<text x="${k?TX:16}" y="${y0+HD/2+5.5}" font-size="15.5" font-weight="800" class="${cls}">${txt}</text>`;
-  o+=qpill(QX,yTop+HD/2,A,3)+`<text x="${TX}" y="${yTop+HD/2+5.5}" font-size="15.5" font-weight="800">${pl(L.length,'way')} to pay ${A}&cent;</text>`;
-  if(st>=1){
-    if(wq)o+=`<g opacity="${g*dimA}">${band(aTop,aEnd,'var(--c-soft)')}${st>=2?head(aTop,'fc',A>25?`one quarter out: the ways to pay ${A-25}&cent; (${wq})`:'one quarter out: nothing left to pay (1)',A-25,3):head(aTop,'fc',`has a quarter: ${wq}`)}</g>`;
-    o+=`<g opacity="${g*dimB}">${band(bTop,bEnd,'var(--b-soft)')}${st>=3?head(bTop,'fb',`nickels and pennies only (${nq})`,A,2):head(bTop,'fb',`no quarter: ${nq}`)}</g>`}
-  aRows.forEach(([w,r])=>o+=rowOf(w,r,out?25:0,out,dimA));
-  bRows.forEach(([w,r])=>o+=rowOf(w,r,0,0,dimB));
+  const ask=(y0,y1,op)=>`<text x="220" y="${(y0+y1)/2+11}" text-anchor="middle" font-size="30" font-weight="800" class="mu" opacity="${op}">?</text>`;
+  o+=qpill(QX,yTop+HD/2,A,3)+`<text x="${TX}" y="${yTop+HD/2+5.5}" font-size="15.5" font-weight="800">${st>=3?`${pl(L.length,'way')} to pay ${A}&cent;`:`how many ways to pay ${A}&cent;?`}</text>`;
+  if(st===0)o+=`<rect x="7" y="${aTop+1}" width="426" height="${bEnd-aTop-2}" rx="10" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="6 5"/>`+ask(aTop,bEnd,1);
+  else{const n2=st>=2;
+    if(wq)o+=`<g opacity="${f1}">${band(aTop,aEnd,'var(--c-soft)')}${st===4?head(aTop,'fc',`with a quarter: ${wq}`):head(aTop,'fc',st===3?`put the quarter back (${wq})`:`use a quarter: ${A-25}&cent; left to pay${n2?` (${wq})`:''}`,A-25,3)}</g>`;
+    o+=`<g opacity="${f1}">${band(bTop,bEnd,'var(--b-soft)')}${st===4?head(bTop,'fb',`no quarter: ${nq}`):head(bTop,'fb',`no quarter: still ${A}&cent; to pay${n2?` (${nq})`:''}`,A,2)}</g>`;
+    if(st===1)o+=(wq?ask(aTop+HD,aEnd,t):'')+ask(bTop+HD,bEnd,t)}
+  if(f2>0){aRows.forEach(([w,r])=>{o+=rowOf(w,r,out>0?25:0,out,f2);if(w.q===1&&!w.n&&!w.p&&out>.5)o+=`<text x="16" y="${r+4.5}" font-size="12.5" class="mu" opacity="${f2}">nothing left to pay</text>`});
+    bRows.forEach(([w,r])=>o+=rowOf(w,r,0,0,f2))}
   $('fig').innerHTML=o;
-  const none=`a quarter is too big for ${A}&cent;: that pile is empty`;
-  if(st===0)rule('pennies, nickels and quarters',`${pl(L.length,'way')} to pay ${A}&cent;`);
-  else if(st===1)rule('every way either has a quarter or it does not',`<span class="vc">${wq}</span> + <span class="vb">${nq}</span> = ${L.length}`);
-  else if(st===2)rule(wq?`take one quarter out of each row: what is left is every way to pay ${A-25}&cent;, once each`:none,wq?`<span class="vc">has a quarter</span> = ways to pay ${A-25}&cent;`:`<span class="vc">0 ways</span>`);
-  else if(st===3)rule(`these are the ways to pay ${A}&cent; when quarters are not allowed`,`<span class="vb">no quarter</span> = ${A}&cent;, no quarters`);
-  else rule(`pay ${A}&cent; = pay ${A}&cent; without quarters + ${wq?`pay ${A-25}&cent;`:'nothing'}`,`${L.length} = <span class="vb">${nq}</span> + <span class="vc">${wq}</span>`);
+  if(st===0)rule('pennies, nickels and quarters',`how many ways to pay ${A}&cent;?`);
+  else if(st===1)rule(wq?'decide about the quarter first: use one, or use none':`a quarter is too big for ${A}&cent;, so only one question is left`,wq?'two smaller questions':'one smaller question');
+  else if(st===2)rule(wq?`${A-25}&cent; can be paid ${pl(wq,'way')} &middot; ${A}&cent; without quarters, ${pl(nq,'way')}`:`${A}&cent; without quarters: ${pl(nq,'way')}`,wq?`<span class="vc">${wq}</span> and <span class="vb">${nq}</span>`:`<span class="vb">${nq}</span>`);
+  else if(st===3)rule(wq?`a quarter added to each way of paying ${A-25}&cent; is a way of paying ${A}&cent;`:'there is no quarter to add',`<span class="vc">${wq}</span> + <span class="vb">${nq}</span> = ${L.length}`);
+  else rule(`every way to pay ${A}&cent; has a quarter or has none, so it is in exactly one pile`,`${pl(L.length,'way')} to pay ${A}&cent;`);
 }
 // ---------- tab 2: the same question, asked again and again ----------
 // a question is (amount, how many kinds of coin are allowed). Pennies only is answered at once: 1 way.
@@ -325,9 +330,9 @@ function paintAll(){
 const OP=x=>`<span class="op">${x}</span>`,FR=(a,b)=>`<span class="fr"><span>${a}</span><span>${b}</span></span>`;
 function notes(){
   const el=$('notes'),steps=x=>`<ol class="steps" id="steps">${x.map(s=>`<li role="button" tabindex="0"><span><b>${s}</b></span></li>`).join('')}</ol>`;
-  el.innerHTML=tab===0?`<h2>Count</h2>${steps(['Every way to pay','Has a quarter, or not','Has a quarter: take one out','No quarter: a smaller list','One question becomes two'])}
+  el.innerHTML=tab===0?`<h2>Count</h2>${steps(['The question','Use a quarter, or none','Two smaller lists','Put the quarter back','Every way, once each'])}
 <p class="fm"><span class="g"><span>pay ${A}&cent;</span>${OP('=')}</span><span class="g"><span class="vb">pay ${A}&cent;, no quarters</span></span><span class="g">${OP('+')}<span class="vc">${A>=25?`pay ${A-25}&cent;`:'0'}</span></span></p>
-<p class="hint">Take a quarter out and you have a way to pay ${A>=25?A-25:0}&cent;. Put it back and you have a way to pay ${A}&cent; again, so the two lists match one for one. <b>Recursion</b> asks the same of each smaller question.</p>`
+<p class="hint">The two smaller lists are short enough to write down. When they are not, split them the same way: that is <b>Recursion</b>.</p>`
    :tab===1?`<h2>Recursion</h2>${steps(['One question becomes two','Each new question splits the same way<span class="pips" id="pips"></span>','Add the answers back up','A table remembers every answer','The book&rsquo;s dollar'])}
 <pre class="code">def ways(a, coins):
   if a == 0: return 1
@@ -352,7 +357,7 @@ const last=()=>starts().slice(-1)[0];
 function mark(){const s=$('steps'),at=starts();let on=0;at.forEach((f,i)=>{if(f<=st)on=i});
   if(s)[...s.children].forEach((li,i)=>{li.classList.toggle('on',i===on);li.setAttribute('aria-current',i===on?'step':'false')});
   const p=$('pips');if(p){const D=tree().D;p.innerHTML=[...Array(D-1)].map((_,i)=>`<i${st>i?' class="on"':''}></i>`).join('')}}
-const moves=()=>(tab===0&&st>=1&&st<=2)||(tab===1&&st>=1&&st<=tree().D)||(tab===2&&st===2)||(tab===3&&st===2);
+const moves=()=>(tab===0&&st>=1&&st<=3)||(tab===1&&st>=1&&st<=tree().D)||(tab===2&&st===2)||(tab===3&&st===2);
 function draw(){[paintCount,paintRec,paintMul,paintAll][tab]();
   $('prev').disabled=st===0;$('next').disabled=st===last();
   $('lab').textContent=tab===3?'Number':'Amount';$('av').innerHTML=tab===3?N:A+'&cent;';
