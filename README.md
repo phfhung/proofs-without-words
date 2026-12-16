@@ -32,7 +32,7 @@ Live site: https://proofs-without-words.phfhung.workers.dev/
 | `stopping.html` | Look, then leap: optimal stopping as a card game, all six orders of three cards, why the chance is a teal area, and the 37% rule |
 | `facts.html` | Facts and formulas to know by heart, starting with units (length, volume, weight, time, metric, dozen); the facts are one list at the top of the script |
 | `coins.html` | Flip until HTH: expected flips until a coin pattern shows up, by simulation, stepping stones (states), the doubling game, and the overlap rule |
-| `change.html` | Counting change: ways to make an amount from pennies, nickels and quarters as dots under a line, the SICP count-change split and table (292 for a dollar with five coins), the generating function as bars, then partitions with the Hardy-Ramanujan formula |
+| `change.html` | Counting change: every way to pay 30 cents drawn as rows of coins, the SICP count-change split (set one coin aside) and its table (292 for a dollar with five coins), the generating function as a multiplication grid, then partitions with the Hardy-Ramanujan formula |
 | `necklaces.html` | Fermat's little theorem by sorting bead strings into necklaces; which numbers pass the test; the test as hops round a clock |
 | `squares.html` | Factoring by a difference of two squares: cut and slide, then grow the square until the corner piece is a perfect square |
 | `iss.html` | Spot the space station: visible ISS passes for your location, a sky map of each pass, and a compass/tilt pointer. Needs https for location and motion sensors; orbit data is fetched from CelesTrak |

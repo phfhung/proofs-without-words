@@ -82,7 +82,7 @@ ol.steps li.on::before{background:var(--accent);border-color:var(--accent);color
 .hint{margin:0;color:var(--muted);font-size:.9rem}
 .ch svg{display:block;width:100%;height:auto}
 .ch text{font-family:var(--body);fill:var(--ink);font-variant-numeric:tabular-nums}
-.ch text.mu{fill:var(--muted)}.ch text.fb{fill:var(--b)}.ch text.fc{fill:var(--c)}.ch text.fp{fill:#d6457a}
+.ch text.mu{fill:var(--muted)}.ch text.fa{fill:var(--a)}.ch text.fb{fill:var(--b)}.ch text.fc{fill:var(--c)}.ch text.fp{fill:#d6457a}
 .ch [data-n],.ch [data-k]{cursor:pointer}
 .rule{margin:0;padding:10px 14px;border-radius:10px;background:var(--paper);font-weight:700;text-align:center;min-height:3.6em;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
 .rule .big{font-family:var(--display);font-size:clamp(1rem,5vw,1.3rem);white-space:nowrap}
@@ -112,7 +112,7 @@ ol.steps li.on::before{background:var(--accent);border-color:var(--accent);color
   <header>
     <a class="back" href="index.html">&larr; All activities</a>
     <h1>Counting change</h1>
-    <p class="lede">How many ways can pennies, nickels and quarters make a dollar?</p>
+    <p class="lede">How many ways can pennies, nickels and quarters pay 30&cent;?</p>
   </header>
 
   <nav class="tabs" id="tabs" role="tablist" aria-label="Choose a picture"></nav>
@@ -126,7 +126,7 @@ ol.steps li.on::before{background:var(--accent);border-color:var(--accent);color
       </div>
       <div class="rule" id="rule" aria-live="polite"></div>
       <div class="size">
-        <span class="g"><span id="lab">Amount</span><button id="am" type="button" aria-label="Less">&minus;</button><b id="av">100&cent;</b><button id="ap" type="button" aria-label="More">+</button></span>
+        <span class="g"><span id="lab">Amount</span><button id="am" type="button" aria-label="Less">&minus;</button><b id="av">30&cent;</b><button id="ap" type="button" aria-label="More">+</button></span>
       </div>
     </section>
 
@@ -135,14 +135,16 @@ ol.steps li.on::before{background:var(--accent);border-color:var(--accent);color
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const TABS=['Every way','Split in two','Multiply','Every coin'],PINK='#d6457a';
+const TABS=['Count','Multiply','Every coin'],PINK='#d6457a';
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const C3=[1,5,25],C5=[1,5,10,25,50];
 const COL={1:'var(--a)',5:'var(--b)',10:PINK,25:'var(--c)',50:'var(--muted)'},SOFT={1:'var(--a-soft)',5:'var(--b-soft)',10:'var(--paper)',25:'var(--c-soft)',50:'var(--paper)'},NAME={1:'penny',5:'nickel',10:'dime',25:'quarter',50:'half-dollar'};
-let tab=0,st=0,A=100,N=5,sel={q:2,n:4},cell=null,t=1,raf=0;
+let tab=0,st=0,A=30,N=5,sel=null,cell=null,t=1,raf=0;
 // ways to make every multiple of 5 cents up to a dollar, adding one kind of coin at a time: T[k][i] makes 5i cents from coins[0..k]
 function table(coins){const T=[];coins.forEach((c,k)=>{const r=[];for(let i=0;i<=20;i++)r.push(k===0?1:T[k-1][i]+(5*i>=c?r[i-c/5]:0));T.push(r)});return T}
 const T3=table(C3),T5=table(C5);
+// every way to pay A cents: most quarters first, then most nickels; pennies make up the rest
+const waysList=()=>{const L=[];for(let q=Math.floor(A/25);q>=0;q--)for(let n=(A-25*q)/5;n>=0;n--)L.push({q,n,p:A-25*q-5*n});return L};
 // coins of every size: P[n] = number of ways to write n as a sum, order ignored
 const P=(()=>{const p=Array(201).fill(0n);p[0]=1n;for(let k=1;k<=200;k++)for(let n=k;n<=200;n++)p[n]+=p[n-k];return p.map(Number)})();
 const HR=n=>Math.exp(Math.PI*Math.sqrt(2*n/3))/(4*n*Math.sqrt(3));   // Hardy and Ramanujan, 1918
@@ -151,63 +153,45 @@ const fmt=x=>Math.round(x).toLocaleString('en-US'),lerp=(p,q,u)=>p+(q-p)*u,pl=(k
 const SUP=e=>e===0?'1':e===1?'<i>x</i>':`<i>x</i><sup>${e}</sup>`;
 const rule=(sm,big)=>{$('rule').innerHTML=`<span class="sm">${sm}</span><span class="big">${big}</span>`};
 const box=h=>$('fig').setAttribute('viewBox',`0 0 440 ${Math.round(h)}`);
-const ok=(n,q)=>5*n+25*q<=A,rowMax=q=>(A-25*q)/5;
 
 // ---------- drawing helpers ----------
-const coin=(x,y,c,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${SOFT[c]}" stroke="${COL[c]}" stroke-width="2"/>`+(r>=8?`<text x="${x}" y="${y+r*.37}" text-anchor="middle" font-size="${r*1.02}" font-weight="800">${c}</text>`:'');
-const pennies=(x,y,p,per,sp)=>{let o='';for(let i=0;i<p;i++)o+=`<circle cx="${x+(i%per)*sp}" cy="${y+Math.floor(i/per)*sp}" r="${sp*.38}" fill="var(--a)"/>`;return o};
+const coin=(x,y,c,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${SOFT[c]}" stroke="${COL[c]}" stroke-width="2"/>`+(r>=7?`<text x="${x}" y="${y+r*.37}" text-anchor="middle" font-size="${r*1.02}" font-weight="800">${c}</text>`:'');
+const penny=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="var(--a)" stroke="var(--ink)" stroke-width=".6"/>`;
 const xs=(x,y,e,fs,cls)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${fs}" font-weight="800"${cls?` class="${cls}"`:''}>${e===0?'1':`<tspan font-style="italic">x</tspan>${e>1?`<tspan dy="${-fs*.42}" font-size="${fs*.66}">${e}</tspan>`:''}`}</text>`;
-const DEFS=`<defs>${[['b','var(--b)'],['c','var(--c)'],['a','var(--a)'],['i','var(--ink)']].map(([k,c])=>`<marker id="ah-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('')}</defs>`;
-// the dot picture: nickels across, quarters up; a dot is a way when 5*nickels + 25*quarters is no more than the amount
-function geo(){const nm=A/5,Q=Math.floor(A/25),X0=48,dx=Math.min(28,344/Math.max(nm,1)),dy=42,yb=32+Q*dy;
-  return{nm,Q,dx,dy,yb,X0,P:(n,q)=>[X0+n*dx,yb-q*dy],r:Math.min(6.5,dx*.36)}}
-function axes(G){let o=`<text x="8" y="14" font-size="11" class="mu">quarters</text>`;
-  for(let q=0;q<=G.Q;q++){const[,y]=G.P(0,q);o+=`<text x="26" y="${y+4.5}" text-anchor="middle" font-size="13" font-weight="800">${q}</text>`}
-  for(let n=0;n<=G.nm;n++)if(n%5===0||(n===G.nm&&G.nm<5)){const[x]=G.P(n,0);o+=`<text x="${x}" y="${G.yb+22}" text-anchor="middle" font-size="12" font-weight="700">${n}</text>`}
-  return o+`<text x="${(G.X0+G.P(G.nm,0)[0])/2}" y="${G.yb+38}" text-anchor="middle" font-size="11" class="mu">nickels</text>`}
-const edge=(G,amt,col,w,op,dash)=>{const[x0,y0]=G.P(amt/5,0),[x1,y1]=G.P(0,amt/25);return `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${col}" stroke-width="${w}" opacity="${op}" stroke-linecap="round"${dash?' stroke-dasharray="5 5"':''}/>`};
-const dot=(x,y,r,fill,op)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="var(--ink)" stroke-width="1.2" opacity="${op}"/>`;
-const faint=G=>{let o='';for(let q=0;q<=G.Q;q++)for(let n=0;n<=G.nm;n++)if(!ok(n,q)){const[x,y]=G.P(n,q);o+=`<circle cx="${x}" cy="${y}" r="1.4" fill="var(--line)"/>`}return o};
-function strip(q,n,p,x,y){let o='';for(let i=0;i<q;i++)o+=coin(x+13+26*i,y+13,25,12);
-  const xn=x+q*26+(q?8:0)+10,sp=n>1?Math.min(21,(400-(xn-x)-10)/(n-1)):0;
-  for(let i=0;i<n;i++)o+=coin(xn+i*sp,y+13,5,9);
-  return o+pennies(x+4,y+36,p,50,8)}
+const DEFS=`<defs>${[['b','var(--b)'],['c','var(--c)']].map(([k,c])=>`<marker id="ah-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('')}</defs>`;
+// one way to pay, as a row of coins. `out` names a kind of coin: one of them glides to the right edge as u goes 0 to 1
+const zoom=()=>A<=30?1.4:A<=40?1.15:1;
+function rowOf(w,y,out,u,op){const S=zoom(),rq=11*S,rn=7.5*S,rp=3.3*S;let x=16,o='';
+  for(let i=0;i<w.q;i++){if(out===25&&i===0){o+=coin(lerp(x+rq,432-rq,u),y,25,rq);x+=25*S*(1-u)}else{o+=coin(x+rq,y,25,rq);x+=25*S}}
+  for(let i=0;i<w.n;i++){if(out===5&&i===0){o+=coin(lerp(x+rn,432-rn,u),y,5,rn);x+=17*S*(1-u)}else{o+=coin(x+rn,y,5,rn);x+=17*S}}
+  for(let i=0;i<w.p;i++){o+=penny(x+rp,y,rp);x+=7.6*S}
+  return `<g opacity="${op}">${o}</g>`}
 
-// ---------- tab 1: every way is a dot ----------
-function paintWays(){
-  const G=geo(),p=A-25*sel.q-5*sel.n;let o=axes(G)+faint(G);box(G.yb+112);
-  const rows=[...Array(G.Q+1)].map((_,q)=>rowMax(q)+1);
-  if(st>=1)rows.forEach((c,q)=>{const[x0,y]=G.P(0,q),[x1]=G.P(rowMax(q),q);
-    o+=`<rect x="${x0-G.r-5}" y="${y-G.r-5}" width="${x1-x0+2*G.r+10}" height="${2*G.r+10}" rx="${G.r+5}" fill="var(--b-soft)"/><text x="420" y="${y+5}" text-anchor="middle" font-size="14" font-weight="800">${c}</text>`});
-  o+=edge(G,A,'var(--muted)',1.5,1);
-  const[sx,sy]=G.P(sel.n,sel.q),[ex]=G.P(rowMax(sel.q),sel.q);
-  if(p>0)o+=`<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${sy}" stroke="var(--a)" stroke-width="6" stroke-linecap="round" opacity=".8"/>`;
-  for(let q=0;q<=G.Q;q++)for(let n=0;n<=rowMax(q);n++){const[x,y]=G.P(n,q);o+=dot(x,y,G.r,'var(--b)',1)}
-  o+=`<circle cx="${sx}" cy="${sy}" r="${G.r+4.5}" fill="none" stroke="${PINK}" stroke-width="3"/>`;
-  for(let q=0;q<=G.Q;q++)for(let n=0;n<=rowMax(q);n++){const[x,y]=G.P(n,q);o+=`<circle data-n="${n}" data-q="${q}" cx="${x}" cy="${y}" r="${Math.max(9,G.dx/2)}" fill="transparent"/>`}
-  $('fig').innerHTML=o+strip(sel.q,sel.n,p,18,G.yb+56);
-  const sum=rows.join(' + ');
-  if(st===0)rule(`${pl(sel.q,'quarter')}, ${pl(sel.n,'nickel')}, ${pl(p,'penny','pennies')}`,`<span class="vc">${25*sel.q}</span> + <span class="vb">${5*sel.n}</span> + <span class="va">${p}</span> = ${A}&cent;`);
-  else if(st===1)rule('one row for each number of quarters',sum);
-  else rule(`pennies, nickels and quarters making ${A}&cent;`,`${rows.length>1?sum+' = ':''}${pl(T3[2][A/5],'way')}`);
+// ---------- tab 1: list the ways, split them, then the table ----------
+function paintCount(){
+  if(st===4){paintTable(C3,T3,A);return}
+  if(st===5){paintTable(C5,T5,100);return}
+  const L=waysList(),G=[L.filter(w=>w.q),L.filter(w=>!w.q&&w.n),L.filter(w=>!w.q&&!w.n)],rh=25*zoom();
+  const hd=[st===0?0:st===1?24*t:24,st===0?0:st===1?24*t:24,st<3?0:24*t];   // room for a caption above each group
+  let y=6,o='';const top=[],end=[],rows=[];
+  G.forEach((g,k)=>{top[k]=y;if(g.length)y+=hd[k];g.forEach(w=>{rows.push([w,y+rh/2,k]);y+=rh});end[k]=y;if(g.length&&k<2)y+=st===0?0:st===1?8*t:8});
+  box(y+6);
+  const band=(a,b,fill,op)=>`<rect x="6" y="${a}" width="428" height="${b-a}" rx="10" fill="${fill}" opacity="${op}"/>`;
+  const cap=(k,cls,s,op)=>`<text x="16" y="${top[k]+17}" font-size="14.5" font-weight="800" class="${cls}" opacity="${op}">${s}</text>`;
+  const nq=G[1].length+1,wq=G[0].length,f=st===1?t:1;
+  if(st>=1&&st<=2){if(wq)o+=band(top[0],end[0],'var(--c-soft)',f)+cap(0,'fc',st===1?`with a quarter: ${wq}`:`one quarter set aside: ways to pay ${A-25}&cent;`,f);
+    o+=band(top[1],end[2],'var(--b-soft)',f)+cap(1,'fb',`no quarter: ${nq}`,f)}
+  if(st===3){if(wq)o+=cap(0,'mu',`with a quarter: ${wq}`,.6);
+    o+=band(top[1],end[1],'var(--b-soft)',1)+cap(1,'fb',`one nickel set aside: ways to pay ${A-5}&cent;, no quarters`,1)+band(top[2],end[2],'var(--a-soft)',t)+cap(2,'fa','all pennies: 1',t)}
+  rows.forEach(([w,ry,k])=>{o+=st===2&&k===0?rowOf(w,ry,25,t,1):st===3?(k===0?rowOf(w,ry,0,0,.3):k===1?rowOf(w,ry,5,t,1):rowOf(w,ry,0,0,1)):rowOf(w,ry,0,0,1)});
+  $('fig').innerHTML=o;
+  if(st===0)rule('pennies, nickels and quarters',`${pl(L.length,'way')} to pay ${A}&cent;`);
+  else if(st===1)rule('every way either uses a quarter or it does not',`<span class="vc">${wq}</span> + <span class="vb">${nq}</span> = ${L.length}`);
+  else if(st===2)rule(wq?`with one quarter set aside, the rest of the row pays ${A-25}&cent;`:`a quarter is too big for ${A}&cent;`,wq?`${L.length} = <span class="vc">ways for ${A-25}&cent;</span> + <span class="vb">${nq}</span>`:`${L.length} = 0 + <span class="vb">${nq}</span>`);
+  else rule(`the ${nq} without a quarter split the same way, by nickels`,`<span class="vb">${nq}</span> = <span class="vb">${nq-1}</span> + <span class="va">1</span>`);
 }
-// ---------- tab 2: with the biggest coin or without it, then a table ----------
-function paintSplit(){
-  if(st>=3){paintTable(st===3?C3:C5,st===3?T3:T5);return}
-  const G=geo(),i=A/5;let o=axes(G)+faint(G)+edge(G,A,'var(--muted)',1.5,1),back='',front='';box(G.yb+48);
-  if(st===1&&A>25)o+=edge(G,A-25,'var(--c)',2,t,true);
-  for(let q=0;q<=G.Q;q++)for(let n=0;n<=rowMax(q);n++){
-    if(st===0){const[x,y]=G.P(n,q);front+=dot(x,y,G.r,q?'var(--c)':'var(--b)',1)}
-    else if(st===1){if(q){const[x,y]=G.P(n,q-t);front+=dot(x,y,G.r,'var(--c)',1)}else{const[x,y]=G.P(n,0);back+=dot(x,y,G.r,'var(--b)',lerp(1,.2,t))}}
-    else{if(q){const[x,y]=G.P(n,q);back+=dot(x,y,G.r,'var(--c)',.2)}else if(n){const[x,y]=G.P(n-t,0);front+=dot(x,y,G.r,'var(--b)',1)}else{const[x,y]=G.P(0,0);front+=dot(x,y-17*t,G.r,'var(--a)',1)}}}
-  $('fig').innerHTML=o+back+front;
-  const w=T3[2][i],w5=T3[1][i];
-  if(st===0)rule('no quarter &middot; at least one quarter',`<span class="vb">${w5}</span> + <span class="vc">${w-w5}</span> = ${w}`);
-  else if(st===1)rule(A>=25?`set one quarter aside: what is left is change for ${A-25}&cent;`:'no quarter fits',`ways(${A}) = <span class="vb">${w5}</span> + ${A>=25?`<span class="vc">ways(${A-25})</span>`:'0'}`);
-  else rule('nickels split the same way: all pennies, or set one nickel aside',`<span class="vb">${w5}</span> = <span class="va">1</span> + <span class="vb">${w5-1}</span>`);
-}
-function paintTable(C,T){
-  const rows=A/5+1,K=C.length,X0=64,cw=(440-X0-18)/K,rh=21,Y0=38;box(Y0+rows*rh+8);
+function paintTable(C,T,amt){
+  const rows=amt/5+1,K=C.length,X0=64,cw=(440-X0-18)/K,rh=21,Y0=38;box(Y0+rows*rh+8);
   if(!cell||cell.k>=K||cell.i>=rows)cell={k:K-1,i:rows-1};
   const cx=k=>X0+cw*(k+.5),cy=i=>Y0+rh*(i+.5),c=C[cell.k],up=cell.i-c/5;
   let o=DEFS+`<text x="8" y="22" font-size="11" class="mu">amount</text>`;
@@ -227,56 +211,41 @@ function paintTable(C,T){
   else if(up<0)rule(`a ${NAME[c]} is too big for ${a}&cent;: copy the number on the left`,`${v} = <span class="vb">${v}</span> + 0`);
   else rule(`${a}&cent; &middot; left: no ${NAME[c]} &middot; up ${c}&cent;: one ${NAME[c]} set aside`,`${v} = <span class="vb">${T[cell.k-1][cell.i]}</span> + <span class="vc">${T[cell.k][up]}</span>`);
 }
-// ---------- tab 3: a pile is a power of x, and the brackets multiply ----------
+// ---------- tab 2: a bracket for each coin, and the brackets multiply ----------
 function paintMul(){
-  const q=sel.q,n=sel.n,p=A-25*q-5*n,kinds=[[25,q],[5,n],[1,p]],Y=[36,90,144];
-  const prod=`${SUP(25*q)} &middot; ${SUP(5*n)} &middot; ${SUP(p)} = ${SUP(A)}`;
-  if(st===0){let o=DEFS;box(184);
-    kinds.forEach(([c,k],j)=>{const y=Y[j];
-      if(!k)o+=`<text x="22" y="${y+4}" font-size="12" class="mu">no ${NAME[c]==='penny'?'pennies':NAME[c]+'s'}</text>`;
-      else if(c===25)for(let i=0;i<k;i++)o+=coin(34+26*i,y,25,12);
-      else if(c===5){const sp=k>1?Math.min(21,232/(k-1)):0;for(let i=0;i<k;i++)o+=coin(31+i*sp,y,5,9)}
-      else o+=pennies(26,y-4.5*(Math.ceil(k/25)-1),k,25,9);
-      o+=`<line x1="290" y1="${y}" x2="322" y2="${y}" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah-i)"/>`+xs(376,y+8,c*k,24)});
-    $('fig').innerHTML=o;rule('multiplying adds the powers, the way a pile adds its coins',prod);return}
-  if(st===1){let o='';box(184);
-    kinds.forEach(([c,k],j)=>{const y=Y[j],far=k>3;
-      o+=coin(24,y,c,11)+`<text x="50" y="${y+8}" text-anchor="middle" font-size="26" class="mu">(</text>`;
-      if(j)o+=`<text x="24" y="${y-22}" text-anchor="middle" font-size="14" class="mu">&times;</text>`;
-      const tile=(x,e,on)=>`<rect x="${x}" y="${y-14}" width="50" height="28" rx="7" fill="${on?SOFT[c]:'var(--card)'}" stroke="${on?PINK:'var(--line)'}" stroke-width="${on?2.5:1.3}"/>`+xs(x+25,y+5.5,e,15);
-      const plus=x=>`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" class="mu">+</text>`;
-      for(let m=0;m<4;m++){o+=tile(62+62*m,c*m,m===k);o+=plus(62+62*m+56)}
-      if(far)o+=`<text x="322" y="${y+4}" text-anchor="middle" font-size="14" class="mu">&#8943;</text>`+tile(338,c*k,true)+plus(396)+`<text x="410" y="${y+4}" text-anchor="middle" font-size="14" class="mu">&#8943;</text><text x="428" y="${y+8}" text-anchor="middle" font-size="26" class="mu">)</text>`;
-      else o+=`<text x="326" y="${y+4}" text-anchor="middle" font-size="14" class="mu">&#8943;</text><text x="346" y="${y+8}" text-anchor="middle" font-size="26" class="mu">)</text>`});
-    $('fig').innerHTML=o;rule('one term from each bracket is one way to pay',prod);return}
-  // bars: the number in front of each power, as the brackets are multiplied in one at a time
-  const s=st-2,nb=A/5+1,top=T3[2][A/5],sc=168/top,yb=206,step=388/nb,bw=Math.min(26,step*.72),bx=i=>42+step*(i+.5);box(240);
-  const f0=s===0?t:1,f1=s>1?1:s===1?t:0,f2=s===2?t:0;
-  const h=i=>[f0,f1*(T3[1][i]-1),f2*(T3[2][i]-T3[1][i])];
-  let o=DEFS+`<line x1="38" y1="${yb}" x2="432" y2="${yb}" stroke="var(--ink)" stroke-width="1.5"/>`;
-  for(let i=0;i<nb;i++){const v=h(i);let y=yb;v.forEach((u,m)=>{if(u<=0)return;const hh=u*sc;y-=hh;o+=`<rect x="${bx(i)-bw/2}" y="${y}" width="${bw}" height="${hh}" fill="${COL[C3[m]]}" stroke="var(--ink)" stroke-width=".8"/>`});
-    if(i%5===0||nb<=6||i===nb-1){o+=xs(bx(i),yb+18,5*i,12);o+=`<text x="${bx(i)}" y="${y-5}" text-anchor="middle" font-size="11.5" font-weight="800">${Math.round(v[0]+v[1]+v[2])}</text>`}}
-  const c=C3[s],j=nb-1-c/5;
-  if(s>=1&&j>=0){const v=h(nb-1),w=h(j),ty=yb-(v[0]+v[1]+v[2]-v[s]/2)*sc,sy=yb-(w[0]+w[1]+w[2])*sc-17,x0=bx(j),x1=bx(nb-1)-bw/2-3;
-    const tot=w[0]+w[1]+w[2],xe=bx(nb-1);
-    o+=`<g opacity="${t}"><rect x="${x0-bw/2}" y="${yb-tot*sc}" width="${bw}" height="${tot*sc}" fill="none" stroke="${PINK}" stroke-width="2.4"/><rect x="${xe-bw/2}" y="${ty-v[s]*sc/2}" width="${bw}" height="${v[s]*sc}" fill="none" stroke="${PINK}" stroke-width="2.4"/><path d="M${x0} ${sy+13}Q${(x0+x1)/2} ${Math.min(sy,ty)-30} ${x1} ${ty}" fill="none" stroke="${PINK}" stroke-width="2.2"/></g>`}
+  const nm=A/5,Q=Math.floor(A/25),w=T3[2][nm];
+  if(st===0){let o='';box(196);
+    [25,5,1].forEach((c,j)=>{const y=24+62*j;
+      o+=coin(22,y,c,10)+`<text x="46" y="${y+8}" text-anchor="middle" font-size="26" class="mu">(</text>`;
+      for(let m=0;m<4;m++){const x=56+64*m;o+=`<rect x="${x}" y="${y-13}" width="52" height="26" rx="7" fill="var(--card)" stroke="var(--line)" stroke-width="1.3"/>`+xs(x+26,y+5.5,c*m,15)+`<text x="${x+58}" y="${y+5}" text-anchor="middle" font-size="14" class="mu">+</text>`;
+        if(!m)o+=`<text x="${x+26}" y="${y+31}" text-anchor="middle" font-size="9.5" class="mu">none</text>`;
+        else for(let i=0;i<m;i++){const r=c===25?6.5:c===5?5:2.8,sp=c===25?10:c===5?9:7,cx=x+26+(i-(m-1)/2)*sp;o+=c===1?penny(cx,y+27,r):`<circle cx="${cx}" cy="${y+27}" r="${r}" fill="${SOFT[c]}" stroke="${COL[c]}" stroke-width="1.6"/>`}}
+      o+=`<text x="324" y="${y+4}" text-anchor="middle" font-size="14" class="mu">&#8943;</text><text x="344" y="${y+8}" text-anchor="middle" font-size="26" class="mu">)</text>`});
+    $('fig').innerHTML=o;rule('one term for each size of pile: the power is its cents',`${SUP(15)} = 3 nickels`);return}
+  if(st===3){const nb=11,sc=150/T3[2][10],yb=186,step=388/nb,bw=24,bx=i=>42+step*(i+.5);let o=`<line x1="38" y1="${yb}" x2="432" y2="${yb}" stroke="var(--ink)" stroke-width="1.5"/>`;box(216);
+    for(let i=0;i<nb;i++){const v=T3[2][i],on=i===nm;o+=`<rect x="${bx(i)-bw/2}" y="${yb-v*sc}" width="${bw}" height="${v*sc}" fill="var(--b)" stroke="${on?PINK:'var(--ink)'}" stroke-width="${on?3:.8}"/>`+xs(bx(i),yb+19,5*i,12)+`<text x="${bx(i)}" y="${yb-v*sc-6}" text-anchor="middle" font-size="${on?14:12}" font-weight="800"${on?' class="fp"':''}>${v}</text>`}
+    $('fig').innerHTML=o;rule(`multiplied out, the number in front of ${SUP(A)} counts the ways`,`&#8943; + ${w}${SUP(A)} + &#8943;`);return}
+  // the multiplication grid: nickel terms across, quarter terms down; a box is lit when pennies can top it up to the amount
+  if(!sel||sel.n>nm||sel.q>Q)sel=Q?{q:1,n:A>=30?1:0}:{q:0,n:1};
+  const X0=54,cw=Math.min(62,(434-X0)/(nm+1)),ch=56,Y0=40,fs=cw>=44?17:12.5,e=5*sel.n+25*sel.q;let o=`<text x="28" y="29" text-anchor="middle" font-size="14" class="mu">&times;</text>`;box(Y0+ch*(Q+1)+8);
+  for(let n=0;n<=nm;n++)o+=xs(X0+cw*(n+.5),29,5*n,fs,'fb');
+  for(let q=0;q<=Q;q++){o+=xs(28,Y0+ch*(q+.5)+6,25*q,17,'fc');
+    for(let n=0;n<=nm;n++){const v=5*n+25*q,lit=v<=A,x=X0+cw*n,y=Y0+ch*q,on=n===sel.n&&q===sel.q;
+      o+=`<rect x="${x+1.5}" y="${y+1.5}" width="${cw-3}" height="${ch-3}" rx="6" fill="${lit?'var(--b-soft)':'var(--card)'}" stroke="${on?PINK:'var(--line)'}" stroke-width="${on?2.6:1.2}"/>`+xs(x+cw/2,y+(st===2&&lit?25:34),v,fs,lit?'':'mu');
+      if(st===2&&lit)o+=`<text x="${x+cw/2}" y="${y+46}" text-anchor="middle" font-size="${fs*.84}" font-weight="800" class="fa" opacity="${t}">&middot;${A-v===0?'1':`<tspan font-style="italic">x</tspan>${A-v>1?`<tspan dy="${-fs*.36}" font-size="${fs*.58}">${A-v}</tspan>`:''}`}</text>`;
+      o+=`<rect data-n="${n}" data-q="${q}" x="${x}" y="${y}" width="${cw}" height="${ch}" fill="transparent"/>`}}
   $('fig').innerHTML=o;
-  const i=A/5,w5=T3[1][i],w=T3[2][i];
-  if(s===0)rule('pennies only','1 way for every amount');
-  else if(s===1)rule('&times; the nickel bracket: every bar adds the bar 5&cent; back',`${w5} = <span class="va">1</span> + <span class="vb">${w5-1}</span>`);
-  else rule(`&times; the quarter bracket: every bar adds the bar 25&cent; back. The product has ${w}${SUP(A)}`,`${w} = ${w5} + <span class="vc">${w-w5}</span>`);
+  const pile=`${pl(sel.n,'nickel')} and ${pl(sel.q,'quarter')}`;
+  if(st===1)rule(`${pile}: ${e}&cent;${e>A?', too much':''}`,`<span class="vb">${SUP(5*sel.n)}</span> &middot; <span class="vc">${SUP(25*sel.q)}</span> = ${SUP(e)}`);
+  else rule(`pennies top up every lit box to ${A}&cent;: ${pl(w,'box','boxes')}, so ${w}${SUP(A)}`,e<=A?`${SUP(e)} &middot; <span class="va">${SUP(A-e)}</span> = ${SUP(A)}`:`${pl(w,'box','boxes')}`);
 }
-// ---------- tab 4: a coin of every size ----------
+// ---------- tab 3: a coin of every size ----------
 function paintAll(){
-  if(st===0){const L=parts(N,N),s=N<=5?18:N<=6?15:N<=7?12:10;let o='',x=14,y=12,rowH=0;
-    L.forEach(pt=>{const w=pt[0]*s,hh=pt.length*s;if(x+w>428){x=14;y+=rowH+16;rowH=0}
+  if(st===0){const L=parts(N,N),s=N<=4?18:N<=5?16:N<=6?13:11;let o='',x=14,y=10,rowH=0;
+    L.forEach(pt=>{const lab=pt.join('+'),w=Math.max(pt[0]*s,lab.length*5.9),hh=pt.length*s+16;if(x+w>428){x=14;y+=rowH+12;rowH=0}
       pt.forEach((len,r)=>{for(let k=0;k<len;k++)o+=`<rect x="${x+k*s}" y="${y+r*s}" width="${s}" height="${s}" fill="var(--b-soft)" stroke="var(--ink)" stroke-width="1"/>`});
-      x+=w+16;rowH=Math.max(rowH,hh)});
-    box(y+rowH+12);$('fig').innerHTML=o;rule('every row of squares is one coin',`p(${N}) = ${P[N]}`);return}
-  if(st===3){let o='';box(184);
-    for(let n=0;n<25;n++){const k=n%5,r=Math.floor(n/5),x=20+80*k,y=12+32*r,on=k===4;
-      o+=`<rect x="${x+2}" y="${y+2}" width="76" height="28" rx="6" fill="${on?'var(--a-soft)':'var(--card)'}" stroke="${on?PINK:'var(--line)'}" stroke-width="${on?2.2:1.2}"/><text x="${x+8}" y="${y+13}" font-size="9.5" class="mu">${n}</text><text x="${x+42}" y="${y+21.5}" text-anchor="middle" font-size="14" font-weight="800">${fmt(P[n])}</text>`}
-    $('fig').innerHTML=o;rule('p(4), p(9), p(14), &hellip; every fifth count divides by 5','5 &middot; 30 &middot; 135 &middot; 490 &middot; 1,575');return}
+      o+=`<text x="${x}" y="${y+pt.length*s+12}" font-size="10" font-weight="700" class="mu">${lab}</text>`;x+=w+16;rowH=Math.max(rowH,hh)});
+    box(y+rowH+8);$('fig').innerHTML=o;rule(`ways to write ${N} as a sum: every row of squares is one coin`,`p(${N}) = ${P[N]}`);return}
   const X=n=>54+n*1.84,Y=v=>196-Math.log10(v)*13.4;let o='';box(296);
   [0,3,6,9,12].forEach(e=>{o+=`<line x1="54" y1="${Y(10**e)}" x2="424" y2="${Y(10**e)}" stroke="var(--line)" stroke-width="1"/><text x="46" y="${Y(10**e)+4}" text-anchor="end" font-size="11" class="mu">${e?`10<tspan dy="-4" font-size="8">${e}</tspan>`:'1'}</text>`});
   [0,50,100,150,200].forEach(n=>o+=`<text x="${X(n)}" y="212" text-anchor="middle" font-size="11.5" font-weight="700">${n}</text>`);
@@ -295,36 +264,32 @@ function paintAll(){
 const OP=x=>`<span class="op">${x}</span>`,FR=(a,b)=>`<span class="fr"><span>${a}</span><span>${b}</span></span>`;
 function notes(){
   const el=$('notes'),steps=x=>`<ol class="steps" id="steps">${x.map(s=>`<li role="button" tabindex="0"><span><b>${s}</b></span></li>`).join('')}</ol>`;
-  el.innerHTML=tab===0?`<h2>Every way</h2>${steps(['One dot is one way','Count each row','Add the rows'])}
-<p class="fm"><span class="g"><span class="vc">25</span>${OP('&times;')}<span>quarters</span></span><span class="g">${OP('+')}<span class="vb">5</span>${OP('&times;')}<span>nickels</span></span><span class="g">${OP('+')}<span class="va">pennies</span></span><span class="g">${OP('=')}<span>${A}</span></span></p>
-<p class="hint">Tap a dot to see its coins. Pennies fill the gap to the line.</p>`
-   :tab===1?`<h2>Split in two</h2>${steps(['With a quarter, or without','Take one quarter away','Nickels split the same way','A table of every answer','The book&rsquo;s five coins'])}
-<p class="fm"><span class="g"><span>W(a, k)</span>${OP('=')}<span class="vb">W(a, k &minus; 1)</span></span><span class="g">${OP('+')}<span class="vc">W(a &minus; c, k)</span></span></p>
-<p class="hint">a is the amount, k the kinds of coin, c the newest coin. This is the count-change example in <i>Structure and Interpretation of Computer Programs</i>: 292 ways to change a dollar. Tap any cell of the table.</p>`
-   :tab===2?`<h2>Multiply</h2>${steps(['A pile is a power of <i>x</i>','One bracket for each coin','Pennies only','Times the nickel bracket','Times the quarter bracket'])}
+  el.innerHTML=tab===0?`<h2>Count</h2>${steps(['Every way to pay','With a quarter, or without','Set one quarter aside','Nickels split the same way','A table of every answer','The book&rsquo;s dollar'])}
+<p class="fm"><span class="g"><span>ways</span>${OP('=')}<span class="vb">without the new coin</span></span><span class="g">${OP('+')}<span class="vc">with one set aside</span></span></p>
+<p class="hint">This is the count-change example in <i>Structure and Interpretation of Computer Programs</i>: 292 ways to change a dollar with five kinds of coin. Tap any cell of the table.</p>`
+   :tab===1?`<h2>Multiply</h2>${steps(['A bracket for each coin','Multiply two brackets','Pennies fill the rest','The whole product'])}
 <p class="fm"><span class="g">${FR('1',`(1 &minus; <i>x</i>)(1 &minus; <i>x</i><sup>5</sup>)(1 &minus; <i>x</i><sup>25</sup>)`)}</span><span class="g">${OP('=')}<span>&#8943;</span>${OP('+')}<span>${T3[2][A/5]}${SUP(A)}</span>${OP('+')}<span>&#8943;</span></span></p>
-<p class="hint">Each bracket is 1 + r + r<sup>2</sup> + &#8943; = 1/(1 &minus; r). The bars are the columns of the table in <b>Split in two</b>. Pick another way to pay on the first tab.</p>`
-   :`<h2>Every coin</h2>${steps(['A coin of every size','The count grows fast','Hardy and Ramanujan&rsquo;s formula','Ramanujan&rsquo;s fives'])}
+<p class="hint">Each bracket is 1 + r + r<sup>2</sup> + &#8943; = 1/(1 &minus; r). Tap a box in the grid.</p>`
+   :`<h2>Every coin</h2>${steps(['A coin of every size','The count grows fast','Hardy and Ramanujan&rsquo;s formula'])}
 <p class="fm"><span class="g"><span>p(n)</span>${OP('&asymp;')}${FR(`e<sup>&pi;&radic;<span class="rt">2n/3</span></sup>`,`4n&radic;<span class="rt">3</span>`)}</span></p>
 <p class="fm"><span class="g">${FR('1',`(1 &minus; <i>x</i>)(1 &minus; <i>x</i><sup>2</sup>)(1 &minus; <i>x</i><sup>3</sup>)&#8943;`)}</span><span class="g">${OP('=')}<span>1 + <i>x</i> + 2<i>x</i><sup>2</sup> + 3<i>x</i><sup>3</sup> + 5<i>x</i><sup>4</sup> + &#8943;</span></span></p>
-<p class="hint">Hardy and Ramanujan got the formula from this product in 1918. Ramanujan spotted the fives in a table of the first 200 counts.</p>`;
+<p class="hint">Same brackets, one for every size of coin. Hardy and Ramanujan got the formula from this product in 1918.</p>`;
   mark();
 }
 function mark(){const s=$('steps');if(s)[...s.children].forEach((li,i)=>{li.classList.toggle('on',i===st);li.setAttribute('aria-current',i===st?'step':'false')})}
-const last=()=>[2,4,4,3][tab];
-const moves=()=>(tab===1&&(st===1||st===2))||(tab===2&&st>=2)||(tab===3&&st===2);
-function draw(){[paintWays,paintSplit,paintMul,paintAll][tab]();
+const last=()=>[5,3,2][tab];
+const moves=()=>(tab===0&&st>=1&&st<=3)||(tab===1&&st===2)||(tab===2&&st===2);
+function draw(){[paintCount,paintMul,paintAll][tab]();
   $('prev').disabled=st===0;$('next').disabled=st===last();
-  $('lab').textContent=tab===3?'Number':'Amount';$('av').innerHTML=tab===3?N:A+'&cent;';
-  $('am').disabled=tab===3?N<=1:A<=5;$('ap').disabled=tab===3?N>=8:A>=100;mark()}
-function jump(i){i=Math.max(0,Math.min(last(),i));if(i===st)return;st=i;cancelAnimationFrame(raf);
+  $('lab').textContent=tab===2?'Number':'Amount';$('av').innerHTML=tab===2?N:A+'&cent;';
+  $('am').disabled=tab===2?N<=1:A<=5;$('ap').disabled=tab===2?N>=7:A>=50;mark()}
+function jump(i){i=Math.max(0,Math.min(last(),i));if(i===st)return;st=i;cell=null;cancelAnimationFrame(raf);
   if(still||!moves()){t=1;draw();return}
-  const t0=performance.now(),f=now=>{const u=Math.min(1,(now-t0)/750);t=u*u*(3-2*u);draw();if(u<1)raf=requestAnimationFrame(f)};t=0;draw();raf=requestAnimationFrame(f)}
+  const t0=performance.now(),f=now=>{const u=Math.min(1,(now-t0)/800);t=u*u*(3-2*u);draw();if(u<1)raf=requestAnimationFrame(f)};t=0;draw();raf=requestAnimationFrame(f)}
 function select(i){cancelAnimationFrame(raf);tab=i;st=0;t=1;cell=null;[...$('tabs').children].forEach((x,j)=>x.setAttribute('aria-selected',j===i));notes();draw()}
 function resize(d){cancelAnimationFrame(raf);t=1;
-  if(tab===3){N=Math.max(1,Math.min(8,N+d));st=0}
-  else{A=Math.max(5,Math.min(100,A+5*d));cell=null;if(!ok(sel.n,sel.q)){const q=Math.floor(A/50);sel={q,n:Math.floor(rowMax(q)/2)}}}
-  notes();draw()}
+  if(tab===2){N=Math.max(1,Math.min(7,N+d));st=0}else{A=Math.max(5,Math.min(50,A+5*d));cell=null;sel=null}
+  document.querySelector('.lede').innerHTML=`How many ways can pennies, nickels and quarters pay ${A}&cent;?`;notes();draw()}
 $('tabs').innerHTML=TABS.map((s,i)=>`<button role="tab" type="button" aria-selected="${i===0}"><span class="n">${i+1}</span>${s}</button>`).join('');
 $('tabs').addEventListener('click',e=>{const x=e.target.closest('button');if(x)select([...$('tabs').children].indexOf(x))});
 $('prev').addEventListener('click',()=>jump(st-1));$('next').addEventListener('click',()=>jump(st+1));
