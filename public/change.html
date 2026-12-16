@@ -88,7 +88,7 @@ ol.steps li.on::before{background:var(--accent);border-color:var(--accent);color
 .rule .big{font-family:var(--display);font-size:clamp(1rem,5vw,1.3rem);white-space:nowrap}
 .rule .sm{color:var(--muted);font-size:.9rem;font-weight:400}
 .rule .va{color:var(--a)}.rule .vb{color:var(--b)}.rule .vc{color:var(--c)}.rule .vp{color:#d6457a}
-.rule sup,.fm sup{font-size:.62em;line-height:0}
+.rule sup,.fm sup{font-size:.62em;line-height:0;padding-right:.12em}
 .size{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-weight:700;font-variant-numeric:tabular-nums}
 .size .g{display:inline-flex;align-items:center;gap:6px}
 .size button{font:inherit;font-weight:800;width:36px;height:36px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;padding:0}
@@ -97,9 +97,10 @@ ol.steps li.on::before{background:var(--accent);border-color:var(--accent);color
 .fm{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.2em .4em;margin:0 0 8px;padding:12px 14px;border-radius:10px;background:var(--paper);font-family:var(--display);font-weight:800;font-size:1.05rem;font-variant-numeric:tabular-nums}
 .fm .op{font-weight:400}
 .fm .g{display:inline-flex;align-items:center;gap:.4em;white-space:nowrap}
-.fm .fr{display:inline-flex;flex-direction:column;align-items:center;line-height:1.25}
-.fm .fr>span:first-child{border-bottom:2px solid currentColor;padding:0 .25em}
-.fm .fr>span:last-child{padding:0 .25em}
+.fm .fr{display:inline-flex;flex-direction:column;align-items:stretch;text-align:center;line-height:1.3}
+.fm .fr>span:first-child{border-bottom:2px solid currentColor;padding:0 .35em .08em}
+.fm .fr>span:last-child{padding:.12em .35em 0}
+.fm i,.rule i{padding-right:.09em}
 .fm .rt{border-top:1.5px solid currentColor}
 .fm .va{color:var(--a)}.fm .vb{color:var(--b)}.fm .vc{color:var(--c)}
 .notes a{color:var(--accent);font-weight:700}
@@ -329,11 +330,11 @@ function notes(){
 ways(${A}, [25, 5, 1])   <span class="mu"># ${T3[2][A/5]}</span></pre>
 <p class="hint">The function calls itself twice: once with the biggest coin dropped, once with one of them set aside. The picture stops early at pennies only, which is always 1 way. This is count-change from <i>Structure and Interpretation of Computer Programs</i>, where a dollar and five coins give 292. Tap any cell of the table.</p>`
    :tab===2?`<h2>Multiply</h2>${steps(['A bracket for each coin','Multiply two brackets','Pennies fill the rest','The whole product'])}
-<p class="fm"><span class="g">${FR('1',`(1 &minus; <i>x</i>)(1 &minus; <i>x</i><sup>5</sup>)(1 &minus; <i>x</i><sup>25</sup>)`)}</span><span class="g">${OP('=')}<span>&#8943;</span>${OP('+')}<span>${T3[2][A/5]}${SUP(A)}</span>${OP('+')}<span>&#8943;</span></span></p>
+<p class="fm"><span class="g">${FR('1',`(1 &minus; <i>x</i>)&thinsp;(1 &minus; <i>x</i><sup>5</sup>)&thinsp;(1 &minus; <i>x</i><sup>25</sup>)`)}</span><span class="g">${OP('=')}<span>&#8943;</span>${OP('+')}<span>${T3[2][A/5]}${SUP(A)}</span>${OP('+')}<span>&#8943;</span></span></p>
 <p class="hint">Each bracket is 1 + r + r<sup>2</sup> + &#8943; = 1/(1 &minus; r). Tap a box in the grid.</p>`
    :`<h2>Every coin</h2>${steps(['A coin of every size','The count grows fast','Hardy and Ramanujan&rsquo;s formula'])}
 <p class="fm"><span class="g"><span>p(n)</span>${OP('&asymp;')}${FR(`e<sup>&pi;&radic;<span class="rt">2n/3</span></sup>`,`4n&radic;<span class="rt">3</span>`)}</span></p>
-<p class="fm"><span class="g">${FR('1',`(1 &minus; <i>x</i>)(1 &minus; <i>x</i><sup>2</sup>)(1 &minus; <i>x</i><sup>3</sup>)&#8943;`)}</span><span class="g">${OP('=')}<span>1 + <i>x</i> + 2<i>x</i><sup>2</sup> + 3<i>x</i><sup>3</sup> + 5<i>x</i><sup>4</sup> + &#8943;</span></span></p>
+<p class="fm"><span class="g">${FR('1',`(1 &minus; <i>x</i>)&thinsp;(1 &minus; <i>x</i><sup>2</sup>)&thinsp;(1 &minus; <i>x</i><sup>3</sup>)&thinsp;&#8943;`)}</span><span class="g">${OP('=')}<span>1 + <i>x</i> + 2<i>x</i><sup>2</sup> + 3<i>x</i><sup>3</sup> + 5<i>x</i><sup>4</sup> + &#8943;</span></span></p>
 <p class="hint">Same brackets, one for every size of coin. Hardy and Ramanujan got the formula from this product in 1918.</p>`;
   mark();
 }
