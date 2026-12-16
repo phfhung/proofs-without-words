@@ -80,6 +80,7 @@ ol.steps li.on::before{background:var(--accent);border-color:var(--accent);color
 .algebra{margin:0;padding:12px 14px;border-radius:10px;background:var(--paper);font-weight:700;font-variant-numeric:tabular-nums;overflow-x:auto}
 .algebra span{display:block;white-space:nowrap}
 .hint{margin:0;color:var(--muted);font-size:.9rem}
+.tabs{flex-wrap:wrap;overflow:visible}
 .ch svg{display:block;width:100%;height:auto}
 .ch text{font-family:var(--body);fill:var(--ink);font-variant-numeric:tabular-nums}
 .ch text.mu{fill:var(--muted)}.ch text.fa{fill:var(--a)}.ch text.fb{fill:var(--b)}.ch text.fc{fill:var(--c)}.ch text.fp{fill:#d6457a}
@@ -141,7 +142,7 @@ pre.code{margin:0 0 8px;padding:12px 14px;border-radius:10px;background:var(--pa
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const TABS=['Count','Recursion','Multiply','Partitions'],PINK='#d6457a';
+const TABS=['Count','Recursion','Generating function','Partitions'],PINK='#d6457a';
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const C3=[1,5,25],C5=[1,5,10,25,50];
 const COL={1:'var(--a)',5:'var(--b)',10:PINK,25:'var(--c)',50:'var(--muted)'},SOFT={1:'var(--a-soft)',5:'var(--b-soft)',10:'var(--paper)',25:'var(--c-soft)',50:'var(--paper)'},NAME={1:'penny',5:'nickel',10:'dime',25:'quarter',50:'half-dollar'};
@@ -336,7 +337,7 @@ function notes(){
 
 ways(${A}, [25, 5, 1])   <span class="mu"># ${T3[2][A/5]}</span></pre>
 <p class="hint">The function calls itself twice: once with the biggest coin dropped, once with one of them set aside. The picture stops early at pennies only, which is always 1 way. This is count-change from <i>Structure and Interpretation of Computer Programs</i>, where a dollar and five coins give 292. Tap any cell of the table.</p>`
-   :tab===2?`<h2>Multiply</h2>${steps(['A bracket for each coin','Multiply two brackets','Pennies fill the rest','The whole product'])}
+   :tab===2?`<h2>Generating function</h2>${steps(['A bracket for each coin','Multiply two brackets','Pennies fill the rest','The whole product'])}
 <p class="fm"><span class="g">${FR('1',`(1 &minus; <i>x</i>)&thinsp;(1 &minus; <i>x</i><sup>5</sup>)&thinsp;(1 &minus; <i>x</i><sup>25</sup>)`)}</span><span class="g">${OP('=')}<span>&#8943;</span>${OP('+')}<span>${T3[2][A/5]}${SUP(A)}</span>${OP('+')}<span>&#8943;</span></span></p>
 <p class="hint">Each bracket is 1 + r + r<sup>2</sup> + &#8943; = 1/(1 &minus; r). Tap a box in the grid.</p>`
    :`<h2>Partitions</h2>${steps(['A coin of every size','The count grows fast','Hardy and Ramanujan&rsquo;s formula'])}
