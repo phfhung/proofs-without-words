@@ -103,6 +103,11 @@ ol.steps li.on::before{background:var(--accent);border-color:var(--accent);color
 .fm .rt{border-top:1.5px solid currentColor}
 .fm .va{color:var(--a)}.fm .vb{color:var(--b)}.fm .vc{color:var(--c)}
 .notes a{color:var(--accent);font-weight:700}
+pre.code{margin:0 0 8px;padding:12px 14px;border-radius:10px;background:var(--paper);font:600 .8rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-x:auto;white-space:pre}
+.code .vb{color:var(--b)}.code .vc{color:var(--c)}.code .mu{color:var(--muted);font-weight:400}
+.pips{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}
+.pips i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--muted)}
+.pips i.on{background:var(--accent);border-color:var(--accent)}
 .steps li b{color:var(--ink)}
 [hidden]{display:none!important}
 </style>
@@ -135,7 +140,7 @@ ol.steps li.on::before{background:var(--accent);border-color:var(--accent);color
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const TABS=['Count','Multiply','Every coin'],PINK='#d6457a';
+const TABS=['Count','Recursion','Multiply','Every coin'],PINK='#d6457a';
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const C3=[1,5,25],C5=[1,5,10,25,50];
 const COL={1:'var(--a)',5:'var(--b)',10:PINK,25:'var(--c)',50:'var(--muted)'},SOFT={1:'var(--a-soft)',5:'var(--b-soft)',10:'var(--paper)',25:'var(--c-soft)',50:'var(--paper)'},NAME={1:'penny',5:'nickel',10:'dime',25:'quarter',50:'half-dollar'};
@@ -169,8 +174,6 @@ function rowOf(w,y,out,u,op){const S=zoom(),rq=11*S,rn=7.5*S,rp=3.3*S;let x=16,o
 
 // ---------- tab 1: list the ways, split them, then the table ----------
 function paintCount(){
-  if(st===4){paintTable(C3,T3,A);return}
-  if(st===5){paintTable(C5,T5,100);return}
   const L=waysList(),G=[L.filter(w=>w.q),L.filter(w=>!w.q&&w.n),L.filter(w=>!w.q&&!w.n)],rh=25*zoom();
   const hd=[st===0?0:st===1?24*t:24,st===0?0:st===1?24*t:24,st<3?0:24*t];   // room for a caption above each group
   let y=6,o='';const top=[],end=[],rows=[];
@@ -189,6 +192,55 @@ function paintCount(){
   else if(st===1)rule('every way either uses a quarter or it does not',`<span class="vc">${wq}</span> + <span class="vb">${nq}</span> = ${L.length}`);
   else if(st===2)rule(wq?`with one quarter set aside, the rest of the row pays ${A-25}&cent;`:`a quarter is too big for ${A}&cent;`,wq?`${L.length} = <span class="vc">ways for ${A-25}&cent;</span> + <span class="vb">${nq}</span>`:`${L.length} = 0 + <span class="vb">${nq}</span>`);
   else rule(`the ${nq} without a quarter split the same way, by nickels`,`<span class="vb">${nq}</span> = <span class="vb">${nq-1}</span> + <span class="va">1</span>`);
+}
+// ---------- tab 2: the same question, asked again and again ----------
+// a question is (amount, how many kinds of coin are allowed). Pennies only is answered at once: 1 way.
+function grow(a,k,d){const nd={a,k,d};
+  if(a<0)nd.v=0;else if(a===0||k===1)nd.v=1;
+  else{nd.L=grow(a,k-1,d+1);nd.R=grow(a-C3[k-1],k,d+1);nd.v=nd.L.v+nd.R.v}
+  return nd}
+const PW=64,PH=24,SEP=70,LV=44;
+// tidy layout: push the two subtrees apart just far enough that no level overlaps; returns [min,max] per level
+function place(nd){if(!nd.L)return[[0,0]];
+  const l=place(nd.L),r=place(nd.R);let sh=0;
+  for(let i=0;i<Math.min(l.length,r.length);i++)sh=Math.max(sh,l[i][1]-r[i][0]+SEP);
+  nd.L.dx=-sh/2;nd.R.dx=sh/2;const c=[[0,0]];
+  for(let i=0;i<Math.max(l.length,r.length);i++)c.push([Math.min(l[i]?l[i][0]-sh/2:1e9,r[i]?r[i][0]+sh/2:1e9),Math.max(l[i]?l[i][1]-sh/2:-1e9,r[i]?r[i][1]+sh/2:-1e9)]);
+  return c}
+function flat(nd,x,par,out){nd.x=x;nd.par=par;out.push(nd);if(nd.L){flat(nd.L,x+nd.L.dx,nd,out);flat(nd.R,x+nd.R.dx,nd,out)}return out}
+let TREE=null;
+function tree(){if(TREE&&TREE.A===A)return TREE;const root=grow(A,3,0);place(root);const nodes=flat(root,0,null,[]);
+  return TREE={A,root,nodes,D:Math.max(...nodes.map(n=>n.d)),lo:Math.min(...nodes.map(n=>n.x)),hi:Math.max(...nodes.map(n=>n.x))}}
+function paintRec(){
+  const T=tree(),D=T.D;
+  if(st===D+1){paintTable(C3,T3,A);return}
+  if(st===D+2){paintTable(C5,T5,100);return}
+  const W=T.hi-T.lo+PW,sc=Math.min(1.25,424/W),ox=8+(424-W*sc)/2,show=st<D?st+1:D,sum=st===D;
+  const X=n=>ox+(n.x-T.lo+PW/2)*sc,Y=n=>14+(PH/2+n.d*LV)*sc,H=14+(D*LV+PH)*sc+38;box(H);
+  let edges='',pills='',badges='';
+  const badge=(x,y,v,kind,op)=>`<g opacity="${op}"><circle cx="${x}" cy="${y}" r="${8.5*sc}" fill="${kind==='one'?'var(--b)':'var(--card)'}" stroke="${kind==='sum'?PINK:kind==='one'?'var(--ink)':'var(--muted)'}" stroke-width="${kind==='sum'?2.2:1}"/><text x="${x}" y="${y+4*sc}" text-anchor="middle" font-size="${11.5*sc}" font-weight="800"${kind==='zero'?' class="mu"':''}>${v}</text></g>`;
+  T.nodes.forEach(n=>{if(n.d>show)return;
+    const fresh=!sum&&n.d===show&&n.d>1&&t<1,u=fresh?t:1,px=n.par?X(n.par):0,py=n.par?Y(n.par):0;
+    const x=n.par?lerp(px,X(n),u):X(n),y=n.par?lerp(py,Y(n),u):Y(n),leaf=!n.L,dead=n.a<0,w=PW*sc,h=PH*sc;
+    if(n.par){const c=C3[n.par.k-1],right=n===n.par.R,y0=py+h/2,y1=y-h/2;
+      edges+=`<line x1="${px}" y1="${y0}" x2="${x}" y2="${y1}" stroke="${right?COL[c]:'var(--muted)'}" stroke-width="${right?2.4:1.5}" opacity="${u}"/>`;
+      if(right)edges+=`<g opacity="${u}">${coin((px+x)/2,(y0+y1)/2,c,6.4*sc)}</g>`;
+      if(n.d===1)edges+=right?`<text x="${(px+x)/2+11*sc}" y="${(y0+y1)/2-5*sc}" font-size="${10.5*sc}" class="mu">one quarter aside</text>`:`<text x="${(px+x)/2-7*sc}" y="${(y0+y1)/2-5*sc}" text-anchor="end" font-size="${10.5*sc}" class="mu">no quarters</text>`}
+    pills+=`<g opacity="${u}"><rect class="nd" x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="${h/2}" fill="${dead?'var(--card)':leaf?'var(--b-soft)':'var(--card)'}" stroke="${dead?'var(--muted)':leaf?'var(--b)':'var(--ink)'}" stroke-width="${leaf&&!dead?2:1.4}"${dead?' stroke-dasharray="4 3"':''}/>`;
+    if(dead||n.a===0)pills+=`<text x="${x}" y="${y+4.3*sc}" text-anchor="middle" font-size="${12.5*sc}" font-weight="800"${dead?' class="mu"':''}>${dead?'&minus;'+(-n.a):0}&cent;</text>`;
+    else{pills+=`<text x="${x-4*sc}" y="${y+4.3*sc}" text-anchor="end" font-size="${12.5*sc}" font-weight="800">${n.a}&cent;</text>`;
+      for(let i=0;i<n.k;i++){const c=C3[n.k-1-i];pills+=`<circle cx="${x+(6+9.5*i)*sc}" cy="${y}" r="${4*sc}" fill="${COL[c]}" stroke="var(--ink)" stroke-width=".7"/>`}}
+    pills+='</g>';
+    if(leaf)badges+=badge(x+w/2-5*sc,y-h/2,n.v,n.v?'one':'zero',u);
+    else if(sum)badges+=badge(x+w/2-5*sc,y-h/2,n.v,'sum',Math.max(0,Math.min(1,t*D-(D-1-n.d))))});
+  const ly=H-13;
+  const legend=badge(22,ly,1,'one',1)+`<text x="36" y="${ly+4}" font-size="11.5" class="mu">pennies finish it, or nothing is left to pay</text>`+badge(318,ly,0,'zero',1)+`<text x="332" y="${ly+4}" font-size="11.5" class="mu">paid too much</text>`;
+  $('fig').innerHTML=edges+pills+badges+legend;
+  const r=T.root;
+  if(sum)rule('every box is the sum of the two boxes under it',`${r.v} = <span class="vb">${r.L.v}</span> + <span class="vc">${r.R.v}</span>`);
+  else if(st===0)rule('left: no quarters &middot; right: one quarter set aside, 25&cent; less to pay','one question becomes two');
+  else if(st<D-1)rule('every new question splits by the same rule, using its own biggest coin','the same split, again');
+  else rule('nothing is left to split: every branch ends in a 1 or a 0','every branch has ended');
 }
 function paintTable(C,T,amt){
   const rows=amt/5+1,K=C.length,X0=64,cw=(440-X0-18)/K,rh=21,Y0=38;box(Y0+rows*rh+8);
@@ -264,10 +316,19 @@ function paintAll(){
 const OP=x=>`<span class="op">${x}</span>`,FR=(a,b)=>`<span class="fr"><span>${a}</span><span>${b}</span></span>`;
 function notes(){
   const el=$('notes'),steps=x=>`<ol class="steps" id="steps">${x.map(s=>`<li role="button" tabindex="0"><span><b>${s}</b></span></li>`).join('')}</ol>`;
-  el.innerHTML=tab===0?`<h2>Count</h2>${steps(['Every way to pay','With a quarter, or without','Set one quarter aside','Nickels split the same way','A table of every answer','The book&rsquo;s dollar'])}
-<p class="fm"><span class="g"><span>ways</span>${OP('=')}<span class="vb">without the new coin</span></span><span class="g">${OP('+')}<span class="vc">with one set aside</span></span></p>
-<p class="hint">This is the count-change example in <i>Structure and Interpretation of Computer Programs</i>: 292 ways to change a dollar with five kinds of coin. Tap any cell of the table.</p>`
-   :tab===1?`<h2>Multiply</h2>${steps(['A bracket for each coin','Multiply two brackets','Pennies fill the rest','The whole product'])}
+  el.innerHTML=tab===0?`<h2>Count</h2>${steps(['Every way to pay','With a quarter, or without','Set one quarter aside','Nickels split the same way'])}
+<p class="fm"><span class="g"><span>ways</span>${OP('=')}<span class="vb">without the biggest coin</span></span><span class="g">${OP('+')}<span class="vc">with one set aside</span></span></p>
+<p class="hint">Both pieces are smaller questions of the same kind. <b>Recursion</b> follows them all the way down.</p>`
+   :tab===1?`<h2>Recursion</h2>${steps(['One question becomes two','Each new question splits the same way<span class="pips" id="pips"></span>','Add the answers back up','A table remembers every answer','The book&rsquo;s dollar'])}
+<pre class="code">def ways(a, coins):
+  if a == 0: return 1
+  if a &lt; 0 or not coins: return 0
+  return (<span class="vb">ways(a, coins[1:])</span>
+        + <span class="vc">ways(a - coins[0], coins)</span>)
+
+ways(${A}, [25, 5, 1])   <span class="mu"># ${T3[2][A/5]}</span></pre>
+<p class="hint">The function calls itself twice: once with the biggest coin dropped, once with one of them set aside. The picture stops early at pennies only, which is always 1 way. This is count-change from <i>Structure and Interpretation of Computer Programs</i>, where a dollar and five coins give 292. Tap any cell of the table.</p>`
+   :tab===2?`<h2>Multiply</h2>${steps(['A bracket for each coin','Multiply two brackets','Pennies fill the rest','The whole product'])}
 <p class="fm"><span class="g">${FR('1',`(1 &minus; <i>x</i>)(1 &minus; <i>x</i><sup>5</sup>)(1 &minus; <i>x</i><sup>25</sup>)`)}</span><span class="g">${OP('=')}<span>&#8943;</span>${OP('+')}<span>${T3[2][A/5]}${SUP(A)}</span>${OP('+')}<span>&#8943;</span></span></p>
 <p class="hint">Each bracket is 1 + r + r<sup>2</sup> + &#8943; = 1/(1 &minus; r). Tap a box in the grid.</p>`
    :`<h2>Every coin</h2>${steps(['A coin of every size','The count grows fast','Hardy and Ramanujan&rsquo;s formula'])}
@@ -276,19 +337,23 @@ function notes(){
 <p class="hint">Same brackets, one for every size of coin. Hardy and Ramanujan got the formula from this product in 1918.</p>`;
   mark();
 }
-function mark(){const s=$('steps');if(s)[...s.children].forEach((li,i)=>{li.classList.toggle('on',i===st);li.setAttribute('aria-current',i===st?'step':'false')})}
-const last=()=>[5,3,2][tab];
-const moves=()=>(tab===0&&st>=1&&st<=3)||(tab===1&&st===2)||(tab===2&&st===2);
-function draw(){[paintCount,paintMul,paintAll][tab]();
+// the frame each numbered step starts at (on the Recursion tab, step 2 covers one frame per level of the tree)
+const starts=()=>tab===1?[0,1,tree().D,tree().D+1,tree().D+2]:tab===0?[0,1,2,3]:tab===2?[0,1,2,3]:[0,1,2];
+const last=()=>starts().slice(-1)[0];
+function mark(){const s=$('steps'),at=starts();let on=0;at.forEach((f,i)=>{if(f<=st)on=i});
+  if(s)[...s.children].forEach((li,i)=>{li.classList.toggle('on',i===on);li.setAttribute('aria-current',i===on?'step':'false')});
+  const p=$('pips');if(p){const D=tree().D;p.innerHTML=[...Array(D-1)].map((_,i)=>`<i${st>i?' class="on"':''}></i>`).join('')}}
+const moves=()=>(tab===0&&st>=1&&st<=3)||(tab===1&&st>=1&&st<=tree().D)||(tab===2&&st===2)||(tab===3&&st===2);
+function draw(){[paintCount,paintRec,paintMul,paintAll][tab]();
   $('prev').disabled=st===0;$('next').disabled=st===last();
-  $('lab').textContent=tab===2?'Number':'Amount';$('av').innerHTML=tab===2?N:A+'&cent;';
-  $('am').disabled=tab===2?N<=1:A<=5;$('ap').disabled=tab===2?N>=7:A>=50;mark()}
-function jump(i){i=Math.max(0,Math.min(last(),i));if(i===st)return;st=i;cell=null;cancelAnimationFrame(raf);
-  if(still||!moves()){t=1;draw();return}
-  const t0=performance.now(),f=now=>{const u=Math.min(1,(now-t0)/800);t=u*u*(3-2*u);draw();if(u<1)raf=requestAnimationFrame(f)};t=0;draw();raf=requestAnimationFrame(f)}
+  $('lab').textContent=tab===3?'Number':'Amount';$('av').innerHTML=tab===3?N:A+'&cent;';
+  $('am').disabled=tab===3?N<=1:A<=5;$('ap').disabled=tab===3?N>=7:A>=30;mark()}
+function jump(i){i=Math.max(0,Math.min(last(),i));if(i===st)return;const fwd=i===st+1;st=i;cell=null;cancelAnimationFrame(raf);
+  if(still||!fwd||!moves()){t=1;draw();return}
+  const ms=tab===1&&st===tree().D?1500:800,t0=performance.now(),f=now=>{const u=Math.min(1,(now-t0)/ms);t=u*u*(3-2*u);draw();if(u<1)raf=requestAnimationFrame(f)};t=0;draw();raf=requestAnimationFrame(f)}
 function select(i){cancelAnimationFrame(raf);tab=i;st=0;t=1;cell=null;[...$('tabs').children].forEach((x,j)=>x.setAttribute('aria-selected',j===i));notes();draw()}
 function resize(d){cancelAnimationFrame(raf);t=1;
-  if(tab===2){N=Math.max(1,Math.min(7,N+d));st=0}else{A=Math.max(5,Math.min(50,A+5*d));cell=null;sel=null}
+  if(tab===3){N=Math.max(1,Math.min(7,N+d));st=0}else{A=Math.max(5,Math.min(30,A+5*d));cell=null;sel=null;if(tab===1)st=0}
   document.querySelector('.lede').innerHTML=`How many ways can pennies, nickels and quarters pay ${A}&cent;?`;notes();draw()}
 $('tabs').innerHTML=TABS.map((s,i)=>`<button role="tab" type="button" aria-selected="${i===0}"><span class="n">${i+1}</span>${s}</button>`).join('');
 $('tabs').addEventListener('click',e=>{const x=e.target.closest('button');if(x)select([...$('tabs').children].indexOf(x))});
@@ -296,7 +361,7 @@ $('prev').addEventListener('click',()=>jump(st-1));$('next').addEventListener('c
 $('am').addEventListener('click',()=>resize(-1));$('ap').addEventListener('click',()=>resize(1));
 $('fig').addEventListener('click',e=>{const d=e.target.closest('[data-n]'),c=e.target.closest('[data-k]');
   if(d){sel={q:+d.dataset.q,n:+d.dataset.n};draw()}else if(c){cell={k:+c.dataset.k,i:+c.dataset.i};draw()}});
-$('notes').addEventListener('click',e=>{const li=e.target.closest('#steps li');if(li)jump([...li.parentNode.children].indexOf(li))});
+$('notes').addEventListener('click',e=>{const li=e.target.closest('#steps li');if(li)jump(starts()[[...li.parentNode.children].indexOf(li)])});
 document.addEventListener('keydown',e=>{
   const li=e.target.closest&&e.target.closest('#steps li');
   if(li&&(e.key===' '||e.key==='Enter')){e.preventDefault();li.click();return}
