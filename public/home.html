@@ -48,6 +48,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .facts .lab{color:var(--mute);font-size:13px;padding-top:1px}
 .big{display:block;width:100%;margin-top:16px;padding:15px;border-radius:14px;background:var(--acc);color:#1a1204;font-weight:700;font-size:17px}
 .big:active{filter:brightness(.9)}
+/* keep "Point me to it" on screen: it floats at the bottom of the screen until you scroll down to where it sits in the card */
+#findBtn{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:5;box-shadow:0 6px 22px 6px rgba(5,8,15,.85)}
 .ghost{display:block;width:100%;padding:13px;border-radius:14px;border:1px solid var(--line);color:var(--text);font-weight:600}
 .now{font-size:14px;color:var(--mute);margin-top:12px;text-align:center}
 .tips{font-size:14.5px;color:#c4ccdb;padding-left:20px;margin:0}
